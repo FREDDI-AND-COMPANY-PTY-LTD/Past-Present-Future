@@ -88,8 +88,11 @@ export async function detectDuplicateContentPairs(base44, items, options = {}) {
       continue;
     }
 
-    // Pre-filter: skip if content types are different (a photo vs a certificate is not a duplicate)
-    if (itemA.content_type && itemB.content_type && itemA.content_type !== itemB.content_type) {
+    // Pre-filter: skip if content types are different (a photo vs a certificate is not a duplicate).
+    // Only applies when both sides carry a scan — a text-only entry (a narrative or story read
+    // out of the correspondence) is compared against the document it may describe.
+    const bothScanned = !!itemA.file_url && !!itemB.file_url;
+    if (bothScanned && itemA.content_type && itemB.content_type && itemA.content_type !== itemB.content_type) {
       if (itemA.content_type !== 'uncategorized' && itemB.content_type !== 'uncategorized') {
         continue;
       }
@@ -100,12 +103,14 @@ export async function detectDuplicateContentPairs(base44, items, options = {}) {
       item_a: {
         id: itemA.id, title: itemA.title, content_type: itemA.content_type,
         date: itemA.date, location_name: itemA.location_name, saved_at: itemA.created_date,
+        description: (itemA.description || '').substring(0, 400),
         transcribed_text: itemA.transcribed_text ? itemA.transcribed_text.substring(0, 400) : '',
         extracted_fields: itemA.extracted_fields || {},
       },
       item_b: {
         id: itemB.id, title: itemB.title, content_type: itemB.content_type,
         date: itemB.date, location_name: itemB.location_name, saved_at: itemB.created_date,
+        description: (itemB.description || '').substring(0, 400),
         transcribed_text: itemB.transcribed_text ? itemB.transcribed_text.substring(0, 400) : '',
         extracted_fields: itemB.extracted_fields || {},
       },
@@ -116,7 +121,7 @@ export async function detectDuplicateContentPairs(base44, items, options = {}) {
 
 A duplicate means both items depict the SAME physical photograph or document — e.g. the same photo uploaded twice (even at different quality or cropping), or the same certificate scanned at different times. Minor differences in scan quality or cropping still count as duplicates.
 
-${fileUrls.length === 2 ? 'You have been provided with 2 images. Image 1 is item_a. Image 2 is item_b. Compare them visually.' : 'No images provided — compare using text data only.'}
+${fileUrls.length === 2 ? 'You have been provided with 2 images. Image 1 is item_a. Image 2 is item_b. Compare them visually.' : fileUrls.length === 1 ? 'Only one of the two items has a scan attached — compare that scan against the other item\'s text data (title, description, dates, extracted fields).' : 'No images provided — compare using text data only.'}
 
 Item A:
 ${JSON.stringify(pairData.item_a, null, 2)}
