@@ -101,7 +101,19 @@ export default async function (req) {
           return Response.json({ error: 'This duplicate pair is incomplete and cannot be merged' }, { status: 400 });
         }
         if (pair.a === pair.b) {
-          return Response.json({ error: 'This duplicate flag points at a single record — dismiss it instead of merging' }, { status: 400 });
+          // Both sides point at the same record — the merge already happened, so
+          // this flag is finished rather than unmergeable.
+          await base44.asServiceRole.entities.ConflictFlag.update(id, {
+            status: 'resolved',
+            review_state: 'resolved',
+            resolution_note: note || 'Both sides of this duplicate point at the same record — already merged.',
+            resolved_by_id: user.id,
+            ...reviewFields,
+          });
+          return Response.json({
+            success: true, source_entity, id, action, review_state: 'resolved',
+            detail: { merged: false, reason: 'already_merged' },
+          });
         }
         const keep = survivor_id && (survivor_id === pair.a || survivor_id === pair.b) ? survivor_id : pair.b;
         const remove = keep === pair.a ? pair.b : pair.a;

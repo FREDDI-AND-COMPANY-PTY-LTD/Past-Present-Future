@@ -110,6 +110,19 @@ Deno.serve(async (req) => {
     // Conflict flags raised against the removed ancestor.
     const flags = await base44.asServiceRole.entities.ConflictFlag.filter({ ancestor_id: remove.id });
     for (const f of (flags || [])) {
+      // A duplicate flag that pointed the removed profile at the surviving one has
+      // now done its job — resolving it prevents a self-referential pair that can
+      // never be merged and would resurface in the review queue.
+      if (f.flag_type === 'duplicate_ancestor' && f.duplicate_of_ancestor_id === keep.id) {
+        await base44.asServiceRole.entities.ConflictFlag.update(f.id, {
+          ancestor_id: keep.id,
+          status: 'resolved',
+          review_state: 'resolved',
+          resolution_note: `Profiles merged into ${keep.full_name || 'the surviving profile'} — no longer a duplicate.`,
+          reviewed_date: new Date().toISOString(),
+        }).catch(() => {});
+        continue;
+      }
       await base44.asServiceRole.entities.ConflictFlag.update(f.id, { ancestor_id: keep.id }).catch(() => {});
     }
 

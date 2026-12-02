@@ -165,7 +165,19 @@ export default async function (req) {
         confidence: f.duplicate_confidence ?? null,
         priority: isDuplicate && (f.duplicate_confidence || 0) >= 0.85 ? 'high' : 'medium',
         created_date: f.created_date,
-        review_state: f.review_state || 'open',
+        // Legacy flags carry no review_state: fall back to their status so an
+        // already resolved or dismissed flag never reappears as an open task.
+        // A duplicate whose two sides are the same record was merged already.
+        review_state: (() => {
+          if (f.review_state) return f.review_state;
+          const sameRecord = isDuplicate && (
+            (f.ancestor_id && f.ancestor_id === f.duplicate_of_ancestor_id) ||
+            (f.content_item_id && f.content_item_id === f.duplicate_of_content_item_id)
+          );
+          if (sameRecord || f.status === 'resolved') return 'resolved';
+          if (f.status === 'dismissed') return 'dismissed';
+          return 'open';
+        })(),
         compare,
       };
     };
