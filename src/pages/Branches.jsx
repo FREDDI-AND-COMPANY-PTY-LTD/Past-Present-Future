@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { GitBranch, Plus, Sparkles, Check, Shield } from 'lucide-react';
+import { GitBranch, Sparkles, Check, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
-import AncestorAvatar from '@/components/AncestorAvatar';
 import { useBranchRoot } from '@/hooks/useBranchRoot';
 import BranchAdminOnboardingIntro from '@/components/BranchAdminOnboardingIntro';
 import BranchCloudBackupSetup from '@/components/BranchCloudBackupSetup';

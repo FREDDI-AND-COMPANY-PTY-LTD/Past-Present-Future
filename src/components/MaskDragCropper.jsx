@@ -88,7 +88,7 @@ export default function MaskDragCropper({ image, aspect, initialCropBounds, onCr
       width: Math.min(1, w) * 100,
       height: Math.min(1, h) * 100,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [size, natural, zoom, offset, onCropComplete]);
 
   useEffect(() => { emit(); }, [emit]);
@@ -113,7 +113,7 @@ export default function MaskDragCropper({ image, aspect, initialCropBounds, onCr
       x: Math.max(-maxX, Math.min(maxX, ox)),
       y: Math.max(-maxY, Math.min(maxY, oy)),
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [size, natural, initialCropBounds]);
 
   const startDrag = (e) => {
@@ -141,7 +141,7 @@ export default function MaskDragCropper({ image, aspect, initialCropBounds, onCr
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [drag]);
 
   const reset = () => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, HelpCircle, Loader2, Bell, Bot, Tag, Send, ClipboardCheck, Check } from 'lucide-react';
+import { HelpCircle, Loader2, Bell, Bot, Tag, Send, ClipboardCheck, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
 

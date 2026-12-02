@@ -1,6 +1,22 @@
 {
   "name": "ProblemReport",
   "type": "object",
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    },
+    "delete": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    }
+  },
   "properties": {
     "title": {
       "type": "string",

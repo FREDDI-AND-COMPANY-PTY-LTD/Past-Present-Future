@@ -1,6 +1,22 @@
 {
   "name": "Branch",
   "type": "object",
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {
+      "$or": [
+        { "admin_user_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    },
+    "delete": {
+      "$or": [
+        { "admin_user_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    }
+  },
   "properties": {
     "name": {
       "type": "string",

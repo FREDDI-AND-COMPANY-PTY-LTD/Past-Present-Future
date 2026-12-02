@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Upload, Loader2, Save, Check, AlertCircle, Link2, Video, Music } from 'lucide-react';
+import { Upload, Loader2, Save, Check, Link2, Video, Music } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { analyzeImage } from '@/lib/imageAnalysis';
 import { analyzeAudioVideo } from '@/lib/avAnalysis';
@@ -24,7 +24,7 @@ export default function BulkUpload({ ancestors, preselectedAncestorId, user, ini
     if (initialFiles && initialFiles.length > 0) {
       processFiles(initialFiles);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const matchAncestors = useCallback((analysis) => {

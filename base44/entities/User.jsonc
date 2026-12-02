@@ -4,12 +4,19 @@
   "properties": {
     "role": {
       "type": "string",
-      "description": "The role of the user in the app",
+      "description": "The role of the user in the app. Admin-only (field-level RLS): a user can never change their own role, so no one can self-escalate to admin.",
       "enum": [
         "admin",
         "user",
         "elder"
-      ]
+      ],
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "login_count": {
       "type": "number",
@@ -69,8 +76,15 @@
       "items": {
         "type": "string"
       },
-      "description": "IDs of branches this user is the admin of. Denormalised from Branch.admin_user_id so RLS can gate writes by branch_id without a join. Synced by the syncUserAdminBranches backend function whenever a branch is claimed or transferred.",
-      "default": []
+      "description": "IDs of branches this user is the admin of. Denormalised from Branch.admin_user_id so RLS can gate writes by branch_id without a join. Synced by the syncUserAdminBranches backend function whenever a branch is claimed or transferred. Admin-only (field-level RLS): a user cannot grant themselves branch-admin rights by editing this field.",
+      "default": [],
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [

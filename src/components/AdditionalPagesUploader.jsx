@@ -45,7 +45,7 @@ export default function AdditionalPagesUploader({ primaryImageFile, primaryPdfUr
       }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [isPdfPrimary, primaryPdfUrl]);
 
   // Revoke rendered PDF page object URLs on unmount.

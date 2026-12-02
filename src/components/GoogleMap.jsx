@@ -11,7 +11,7 @@ const outdoorMapStyles = [
   { elementType: 'labels.text.fill', stylers: [{ color: '#5A4A30' }] },
   { elementType: 'labels.text', stylers: [{ weight: 0.5 }] },
   { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#8B6914' }] },
-  { featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{ color: '#8B6914' }], stylers: [{ visibility: 'on' }] },
+  { featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{ color: '#8B6914' }, { visibility: 'on' }] },
   { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#C9913A', weight: 1.5 }] },
   { featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{ color: '#D4C4A0', weight: 1 }] },
   { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7A6A4A' }] },

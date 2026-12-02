@@ -133,7 +133,7 @@ export default function CropImage({
     const ro = new ResizeObserver(() => compute());
     ro.observe(frameRef.current);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [natural, cropBounds, subjectBounds, focalX, focalY]);
 
   return (

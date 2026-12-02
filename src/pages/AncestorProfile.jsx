@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MapPin, Calendar, Globe, Heart, FileText, Award, Flag, GitMerge, ChevronLeft, BookUser, Pencil, Clock, Home } from 'lucide-react';
+import { MapPin, Calendar, Globe, Heart, Award, Flag, GitMerge, ChevronLeft, BookUser, Pencil, Clock, Home } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
 import AncestorAvatar from '@/components/AncestorAvatar';

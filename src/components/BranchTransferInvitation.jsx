@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Crown, Check, X, Loader2, Mail } from 'lucide-react';
+import { Crown, Check, X, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
 /**

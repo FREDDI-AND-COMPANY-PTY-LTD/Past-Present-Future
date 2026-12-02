@@ -1,6 +1,17 @@
 {
   "name": "BranchInvite",
   "type": "object",
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {},
+    "delete": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    }
+  },
   "properties": {
     "branch_id": {
       "type": "string",

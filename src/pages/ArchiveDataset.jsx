@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Table, Search, Download, Cloud, Loader2, Check, ChevronDown, ChevronUp, Database } from 'lucide-react';
+import { Search, Download, Cloud, Loader2, Check, ChevronDown, ChevronUp, Database } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
 import DataOwnershipPanel from '@/components/DataOwnershipPanel';

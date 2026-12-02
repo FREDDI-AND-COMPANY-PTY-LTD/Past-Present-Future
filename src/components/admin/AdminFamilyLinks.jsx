@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Network, Loader2, Check, X, User, Users, Heart, FileText, AlertCircle, FileSearch } from 'lucide-react';
+import { Network, Loader2, Check, X, FileText, AlertCircle, FileSearch } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import SourceDocumentDialog from '@/components/SourceDocumentDialog';
 

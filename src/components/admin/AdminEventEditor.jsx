@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, Check, MapPin, Award, FileText, Eye, Calendar, Image as ImageIcon, Newspaper, BookUser, IdCard, Mail, Heart, HelpCircle, X, Network, User, Users, Video, Music, Link2, MessageSquare, UserPlus, Trash2, AlertTriangle, ExternalLink, FileSearch } from 'lucide-react';
+import { Loader2, Check, MapPin, Award, FileText, Eye, Calendar, Image as ImageIcon, Newspaper, BookUser, IdCard, Mail, Heart, HelpCircle, Network, User, Users, Video, Music, Link2, MessageSquare, UserPlus, Trash2, AlertTriangle, ExternalLink, FileSearch } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import SourceDocumentDialog from '@/components/SourceDocumentDialog';
 import TagInput from '@/components/TagInput';

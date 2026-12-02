@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Award, Eye, Tag, MapPin, Calendar, User, Brain } from 'lucide-react';
+import { FileText, Award, Eye, Tag, MapPin, Calendar, Brain } from 'lucide-react';
 
 export default function EventExtractionPanel({ item }) {
   if (!item) return null;

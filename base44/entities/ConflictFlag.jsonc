@@ -1,6 +1,17 @@
 {
   "name": "ConflictFlag",
   "type": "object",
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    },
+    "delete": {}
+  },
   "properties": {
     "content_item_id": {
       "type": "string",

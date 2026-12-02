@@ -450,7 +450,7 @@ export default function UploadAssistant({ rootAncestor }) {
         if (messages[i].role === 'assistant') { speakText(messages[i].content, i); break; }
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [isOpen, voiceMode]);
 
   return (

@@ -1,6 +1,12 @@
 {
   "name": "ActivityLog",
   "type": "object",
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  },
   "properties": {
     "action_type": {
       "type": "string",

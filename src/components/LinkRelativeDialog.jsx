@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GitBranch, X, Loader2, Check, Search, Link2 } from 'lucide-react';
+import { X, Loader2, Check, Search, Link2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
 // Lets a family member propose linking a relative (mother / father / partner) to

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { MapPin, Calendar, Flag, ChevronLeft, ExternalLink, FileText, Award, Edit3, HelpCircle, FileBadge, RefreshCw, Loader2, Users, MapPinned, BookOpen, Copy, MessageCircle } from 'lucide-react';
+import { MapPin, Calendar, Flag, ChevronLeft, FileText, Award, Edit3, HelpCircle, FileBadge, RefreshCw, Loader2, Users, MapPinned, BookOpen, Copy, MessageCircle } from 'lucide-react';
 import RaiseQueryDialog from '@/components/RaiseQueryDialog';
 import RaiseDisputeDialog from '@/components/RaiseDisputeDialog';
 import FlagDuplicateDialog from '@/components/FlagDuplicateDialog';
