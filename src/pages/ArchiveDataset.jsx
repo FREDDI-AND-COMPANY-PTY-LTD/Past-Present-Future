@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, Download, Cloud, Loader2, Check, ChevronDown, ChevronUp, Database } from 'lucide-react';
+import { Search, Download, Upload, Cloud, Loader2, Check, ChevronDown, ChevronUp, Database } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
 import DataOwnershipPanel from '@/components/DataOwnershipPanel';
@@ -27,6 +27,8 @@ export default function ArchiveDataset() {
   const [backupResult, setBackupResult] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadingGed, setDownloadingGed] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -106,6 +108,22 @@ export default function ArchiveDataset() {
     setDownloadingGed(false);
   };
 
+  const handleImportGedcom = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const textContent = await file.text();
+      const res = await base44.functions.invoke('importGedcom', { gedcom_text: textContent });
+      setImportResult(res.data);
+    } catch (err) {
+      setImportResult({ error: err.message || 'Import failed' });
+    }
+    setImporting(false);
+  };
+
   const handleBackup = async () => {
     setBackingUp(true);
     setBackupResult(null);
@@ -146,6 +164,14 @@ export default function ArchiveDataset() {
               {downloadingGed ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
               Download GEDCOM
             </button>
+            <label
+              title="Import a GEDCOM (.ged) file exported from Ancestry, MyHeritage, FamilySearch or desktop genealogy software. Imported people are staged for review."
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[rgba(201,145,58,0.3)] text-amber-light text-sm hover:bg-[rgba(201,145,58,0.08)] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <input type="file" accept=".ged,.gedcom" className="hidden" onChange={handleImportGedcom} disabled={importing} />
+              {importing ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+              Import GEDCOM
+            </label>
             <button
               onClick={handleBackup}
               disabled={backingUp || !data}
@@ -158,6 +184,24 @@ export default function ArchiveDataset() {
         </div>
 
         <DataOwnershipPanel />
+
+        {importResult && (
+          <div className={`aged-card rounded-xl p-4 mb-6 flex items-center gap-3 ${importResult.error ? 'border-red-500/30' : 'border-[rgba(201,145,58,0.4)]'}`}>
+            {importResult.error ? (
+              <p className="text-sm text-red-400">GEDCOM import failed: {importResult.error}</p>
+            ) : (
+              <>
+                <Check size={20} className="text-gold" />
+                <div>
+                  <p className="text-sm text-parchment">{importResult.message}</p>
+                  <p className="text-xs text-parchment/40">
+                    Parsed {importResult.counts?.individuals_parsed} people, {importResult.counts?.families_parsed} families · {importResult.counts?.relationships_linked} relationships linked. Review the staged records in the Review queue.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {backupResult && (
           <div className={`aged-card rounded-xl p-4 mb-6 flex items-center gap-3 ${backupResult.status === 'success' ? 'border-[rgba(201,145,58,0.4)]' : 'border-red-500/30'}`}>
