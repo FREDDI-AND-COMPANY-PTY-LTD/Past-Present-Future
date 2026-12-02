@@ -26,6 +26,7 @@ export default function ArchiveDataset() {
   const [backingUp, setBackingUp] = useState(false);
   const [backupResult, setBackupResult] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingGed, setDownloadingGed] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -88,6 +89,23 @@ export default function ArchiveDataset() {
     setDownloading(false);
   };
 
+  const handleDownloadGedcom = async () => {
+    setDownloadingGed(true);
+    try {
+      const res = await base44.functions.invoke('exportGedcom', { download: true });
+      const blob = new Blob([res.data], { type: 'text/vnd.familysearch.gedcom' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Freddi_Archive_${new Date().toISOString().slice(0, 10)}.ged`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError('GEDCOM export failed: ' + (e.message || ''));
+    }
+    setDownloadingGed(false);
+  };
+
   const handleBackup = async () => {
     setBackingUp(true);
     setBackupResult(null);
@@ -118,6 +136,15 @@ export default function ArchiveDataset() {
             >
               {downloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
               Download CSV
+            </button>
+            <button
+              onClick={handleDownloadGedcom}
+              disabled={downloadingGed}
+              title="Export the family tree as a standard GEDCOM file for Ancestry, MyHeritage, FamilySearch or desktop genealogy software"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[rgba(201,145,58,0.3)] text-amber-light text-sm hover:bg-[rgba(201,145,58,0.08)] transition-colors disabled:opacity-50"
+            >
+              {downloadingGed ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              Download GEDCOM
             </button>
             <button
               onClick={handleBackup}
