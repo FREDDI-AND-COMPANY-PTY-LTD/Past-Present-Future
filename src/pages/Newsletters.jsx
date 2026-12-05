@@ -1,22 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Newspaper, Calendar } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
+import PullToRefresh from '@/components/PullToRefresh';
 
 export default function Newsletters() {
   const [newsletters, setNewsletters] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    base44.entities.Newsletter.list('-created_date', 50)
-      .then(setNewsletters)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const load = useCallback(async () => {
+    try {
+      const list = await base44.entities.Newsletter.list('-created_date', 50);
+      setNewsletters(list || []);
+    } catch (e) {
+      // keep what is already on screen if the refresh fails
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={load}>
       <div className="px-6 lg:px-12 py-12 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 mb-2">
           <Newspaper size={20} className="text-gold" />
@@ -65,6 +73,7 @@ export default function Newsletters() {
           </div>
         )}
       </div>
+      </PullToRefresh>
     </Layout>
   );
 }

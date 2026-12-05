@@ -6,6 +6,7 @@ import Layout from '@/components/Layout';
 import { useBranchRoot } from '@/hooks/useBranchRoot';
 import BranchAdminOnboardingIntro from '@/components/BranchAdminOnboardingIntro';
 import BranchCloudBackupSetup from '@/components/BranchCloudBackupSetup';
+import DarkSelect from '@/components/DarkSelect';
 import { branchRoleEmailHtml, BRANCH_ROLE_EMAIL_SUBJECT } from '@/lib/branchAdminExplainer';
 
 const branchColors = ['#C9913A', '#E8C97A', '#8B6914', '#D4A04C', '#B8860B', '#CD853F'];
@@ -181,11 +182,16 @@ export default function Branches() {
               </div>
               <div>
                 <label className="text-sm text-parchment/60 mb-1 block">Your Ancestor in the Tree</label>
-                <select value={form.ancestor_id} onChange={e => setForm({...form, ancestor_id: e.target.value})}
-                  className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-parchment focus:outline-none focus:border-[#C9913A]">
-                  <option value="">Select your ancestor...</option>
-                  {ancestors.map(a => <option key={a.id} value={a.id}>{a.full_name}</option>)}
-                </select>
+                <DarkSelect
+                  value={form.ancestor_id}
+                  onChange={v => setForm({...form, ancestor_id: v})}
+                  options={[
+                    { value: '', label: 'Select your ancestor...' },
+                    ...ancestors.map(a => ({ value: a.id, label: a.full_name })),
+                  ]}
+                  placeholder="Select your ancestor..."
+                  ariaLabel="Your ancestor in the tree"
+                />
               </div>
               <div>
                 <label className="text-sm text-parchment/60 mb-1 block">Description (optional)</label>
@@ -199,11 +205,16 @@ export default function Branches() {
                   <p className="text-xs text-parchment/50">An additional bloodline joins the archive by marriage. Select the existing branch this new bloodline is connected to — both branch admins must acknowledge the connection before it activates.</p>
                   <div>
                     <label className="text-xs text-parchment/50 mb-1 block">Connected by marriage to <span className="text-[#C9913A]">*</span></label>
-                    <select value={form.connected_branch_id} onChange={e => setForm({...form, connected_branch_id: e.target.value})}
-                      className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-parchment focus:outline-none focus:border-[#C9913A]">
-                      <option value="">Select existing branch...</option>
-                      {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                    </select>
+                    <DarkSelect
+                      value={form.connected_branch_id}
+                      onChange={v => setForm({...form, connected_branch_id: v})}
+                      options={[
+                        { value: '', label: 'Select existing branch...' },
+                        ...branches.map(b => ({ value: b.id, label: b.name })),
+                      ]}
+                      placeholder="Select existing branch..."
+                      ariaLabel="Connected by marriage to"
+                    />
                   </div>
                   <label className="flex items-start gap-2 text-xs text-parchment/60 cursor-pointer">
                     <input type="checkbox" checked={form.acknowledged} onChange={e => setForm({...form, acknowledged: e.target.checked})} className="accent-[#C9913A] mt-0.5" />

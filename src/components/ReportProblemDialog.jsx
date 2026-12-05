@@ -6,6 +6,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Mic, MicOff, Send, Loader2, Check, AlertCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 const SpeechRecognition = typeof window !== 'undefined'
   ? (window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -144,11 +145,18 @@ export default function ReportProblemDialog({ children }) {
                   ))}
                 </div>
                 {category === 'dispute_between_bloodlines' && branches.length > 0 && (
-                  <select value={connectedBranchId} onChange={e => setConnectedBranchId(e.target.value)}
-                    className="mt-2 w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-sm text-parchment focus:outline-none focus:border-[#C9913A]">
-                    <option value="">Connected branch (optional)...</option>
-                    {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
+                  <div className="mt-2">
+                    <DarkSelect
+                      value={connectedBranchId}
+                      onChange={setConnectedBranchId}
+                      options={[
+                        { value: '', label: 'Connected branch (optional)...' },
+                        ...branches.map(b => ({ value: b.id, label: b.name })),
+                      ]}
+                      placeholder="Connected branch (optional)..."
+                      ariaLabel="Connected branch"
+                    />
+                  </div>
                 )}
                 {category === 'appeal_global_admin' && (
                   <p className="mt-2 text-xs text-amber-light/70 bg-[rgba(201,145,58,0.06)] border border-[rgba(201,145,58,0.15)] rounded-lg p-3">Your appeal will be routed to the Global Admin of the family complex for review.</p>

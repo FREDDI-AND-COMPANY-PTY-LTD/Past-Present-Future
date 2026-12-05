@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDownUp, MapPin, Image, FileText, Newspaper, Video, Award, Calendar, BookUser, IdCard, Mail, Heart, Baby, Home } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -6,6 +6,7 @@ import Layout from '@/components/Layout';
 import EngageButton from '@/components/EngageButton';
 import { useBranchRoot } from '@/hooks/useBranchRoot';
 import BranchScopeToggle from '@/components/BranchScopeToggle';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const typeIcons = {
   photo: Image,
@@ -32,16 +33,25 @@ export default function TimelinePage() {
   const [user, setUser] = useState(null);
   const { descendantIds, loading: branchLoading } = useBranchRoot();
 
-  useEffect(() => {
-    Promise.all([
-      base44.entities.ContentItem.filter({}),
-      base44.entities.Ancestor.list(),
-    ]).then(([ci, ancs]) => {
+  const load = useCallback(async () => {
+    try {
+      const [ci, ancs] = await Promise.all([
+        base44.entities.ContentItem.filter({}),
+        base44.entities.Ancestor.list(),
+      ]);
       setItems(ci || []);
       setAncestors(ancs || []);
-    }).catch(() => {}).finally(() => setLoading(false));
-    base44.auth.me().then(setUser).catch(() => {});
+    } catch (e) {
+      // keep the timeline already on screen if the refresh fails
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+    base44.auth.me().then(setUser).catch(() => {});
+  }, [load]);
 
   // Only show admin-reviewed content on the public timeline
   const reviewedItems = items.filter(i => i.review_status === 'reviewed' && !i.parent_content_item_id);
@@ -82,6 +92,7 @@ export default function TimelinePage() {
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={load}>
       <div className="px-6 lg:px-12 py-12 max-w-5xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
@@ -157,6 +168,7 @@ export default function TimelinePage() {
           </div>
         )}
       </div>
+      </PullToRefresh>
     </Layout>
   );
 }

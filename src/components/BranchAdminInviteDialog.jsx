@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, UserPlus, Loader2, CheckCircle2, Mail, GitBranch } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 export default function BranchAdminInviteDialog({ open, onClose, branches, user }) {
   const [branchId, setBranchId] = useState(branches?.[0]?.id || '');
@@ -65,7 +66,7 @@ export default function BranchAdminInviteDialog({ open, onClose, branches, user 
             <UserPlus size={20} className="text-gold" />
             <h3 className="font-display text-lg text-parchment">Invite to Your Branch</h3>
           </div>
-          <button onClick={handleClose} className="text-parchment/40 hover:text-parchment transition-colors">
+          <button onClick={handleClose} aria-label="Close" className="text-parchment/40 hover:text-parchment transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -90,13 +91,13 @@ export default function BranchAdminInviteDialog({ open, onClose, branches, user 
                   <label className="text-xs text-parchment/50 mb-1 block flex items-center gap-1">
                     <GitBranch size={12} /> Branch <span className="text-[#C9913A]">*</span>
                   </label>
-                  <select
+                  <DarkSelect
                     value={branchId}
-                    onChange={e => setBranchId(e.target.value)}
-                    className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-sm text-parchment focus:outline-none focus:border-[#C9913A]"
-                  >
-                    {(branches || []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
+                    onChange={setBranchId}
+                    options={(branches || []).map(b => ({ value: b.id, label: b.name }))}
+                    placeholder="Select a branch"
+                    ariaLabel="Branch"
+                  />
                 </div>
               )}
 

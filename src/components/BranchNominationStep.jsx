@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Loader2, GitBranch, Sparkles, User } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import LocationAutocompleteInput from '@/components/LocationAutocompleteInput';
+import DarkSelect from '@/components/DarkSelect';
 
 function ParentSelector({ label, value, onChange, branchAncestors, excludeId }) {
   const setMode = (mode) => onChange({ mode, ...(mode === 'new' ? { full_name: '', birth_place: '' } : {}) });
@@ -23,16 +24,17 @@ function ParentSelector({ label, value, onChange, branchAncestors, excludeId }) 
         </div>
       </div>
       {value.mode === 'existing' && (
-        <select
+        <DarkSelect
           value={value.ancestor_id || ''}
-          onChange={e => onChange({ mode: 'existing', ancestor_id: e.target.value })}
-          className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-[#C9913A]"
-        >
-          <option value="">Select {label.toLowerCase()}...</option>
-          {branchAncestors.filter(a => a.id !== excludeId).map(a => (
-            <option key={a.id} value={a.id}>{a.full_name}</option>
-          ))}
-        </select>
+          onChange={v => onChange({ mode: 'existing', ancestor_id: v })}
+          options={[
+            { value: '', label: `Select ${label.toLowerCase()}...` },
+            ...branchAncestors.filter(a => a.id !== excludeId).map(a => ({ value: a.id, label: a.full_name })),
+          ]}
+          placeholder={`Select ${label.toLowerCase()}...`}
+          ariaLabel={`Select ${label.toLowerCase()}`}
+          className="px-3 py-2 text-sm"
+        />
       )}
       {value.mode === 'new' && (
         <div className="space-y-2">

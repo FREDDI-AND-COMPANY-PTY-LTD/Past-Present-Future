@@ -3,6 +3,7 @@ import AutoGrowTextarea from '@/components/AutoGrowTextarea';
 import { Loader2, MessageCircle, Send, CornerDownRight, AtSign, X, HelpCircle, Heart, Lock, Pencil, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAccessRights } from '@/hooks/useAccessRights';
+import { useToast } from '@/components/ui/use-toast';
 
 const AVATAR_COLORS = ['#C9913A', '#8B6914', '#6B8E23', '#9B6B3E', '#7A5C3A', '#5A7A5A'];
 
@@ -42,6 +43,7 @@ export default function CommentThread({ entityType, entityId, fieldName, user: i
   const [editContent, setEditContent] = useState('');
   const [deletingId, setDeletingId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
   const access = useAccessRights();
   const canInteract = access.canInteract;
   // Branch admins moderate comments on their own branch's records; global admins moderate anything.
@@ -68,39 +70,81 @@ export default function CommentThread({ entityType, entityId, fieldName, user: i
 
   const handleSubmit = async () => {
     if (!newComment.trim()) return;
+    const text = newComment.trim();
+    const tempId = `temp-${Date.now()}`;
+    const tags = taggedUserIds.length > 0 ? taggedUserIds : null;
+    // Show the comment immediately; the server copy replaces it on success.
+    setComments(prev => [...prev, {
+      id: tempId,
+      entity_type: entityType,
+      entity_id: entityId,
+      field_name: fieldName,
+      content: text,
+      author_id: user?.id || null,
+      author_name: user?.full_name || user?.email || 'Family Member',
+      parent_comment_id: null,
+      tagged_user_ids: tags,
+      is_query: isQuery,
+      acknowledged_by: [],
+      created_date: new Date().toISOString(),
+    }]);
+    setNewComment('');
+    setTaggedUserIds([]);
+    setShowTagPicker(false);
+    setIsQuery(false);
     setSubmitting(true);
     try {
       await base44.entities.Comment.create({
         entity_type: entityType,
         entity_id: entityId,
         field_name: fieldName,
-        content: newComment.trim(),
+        content: text,
         author_id: user?.id || null,
         author_name: user?.full_name || user?.email || 'Family Member',
         parent_comment_id: null,
-        tagged_user_ids: taggedUserIds.length > 0 ? taggedUserIds : null,
+        tagged_user_ids: tags,
         is_query: isQuery,
         acknowledged_by: [],
       });
-      setNewComment('');
-      setTaggedUserIds([]);
-      setShowTagPicker(false);
-      setIsQuery(false);
       await loadComments();
-    } catch (e) {}
+    } catch (e) {
+      setComments(prev => prev.filter(c => c.id !== tempId));
+      setNewComment(text);
+      toast({ variant: 'destructive', title: 'Comment not posted', description: 'Your words are still in the box — please try again.' });
+    }
     setSubmitting(false);
   };
 
   const handleReply = async (parentId) => {
     if (!replyText.trim()) return;
+    const text = replyText.trim();
+    const replyTags = replyTaggedIds[parentId] || [];
+    const tempId = `temp-${Date.now()}`;
+    setComments(prev => [...prev, {
+      id: tempId,
+      entity_type: entityType,
+      entity_id: entityId,
+      field_name: fieldName,
+      content: text,
+      author_id: user?.id || null,
+      author_name: user?.full_name || user?.email || 'Family Member',
+      parent_comment_id: parentId,
+      tagged_user_ids: replyTags.length > 0 ? replyTags : null,
+      is_query: false,
+      acknowledged_by: [],
+      created_date: new Date().toISOString(),
+    }]);
+    setReplyText('');
+    setReplyTo(null);
+    setReplyTaggedIds({});
+    setReplyShowTagPicker({});
     setSubmitting(true);
     try {
-      const replyTags = replyTaggedIds[parentId] || [];
       await base44.entities.Comment.create({
         entity_type: entityType,
         entity_id: entityId,
         field_name: fieldName,
-        content: replyText.trim(),
+        content: text,
         author_id: user?.id || null,
         author_name: user?.full_name || user?.email || 'Family Member',
         parent_comment_id: parentId,
@@ -108,12 +152,13 @@ export default function CommentThread({ entityType, entityId, fieldName, user: i
         is_query: false,
         acknowledged_by: [],
       });
-      setReplyText('');
-      setReplyTo(null);
-      setReplyTaggedIds({});
-      setReplyShowTagPicker({});
       await loadComments();
-    } catch (e) {}
+    } catch (e) {
+      setComments(prev => prev.filter(c => c.id !== tempId));
+      setReplyText(text);
+      setReplyTo(parentId);
+      toast({ variant: 'destructive', title: 'Reply not posted', description: 'Please try again.' });
+    }
     setSubmitting(false);
   };
 

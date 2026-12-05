@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ReportProblemDialog from '@/components/ReportProblemDialog';
@@ -42,6 +42,7 @@ export default function Layout({ children }) {
   const [adminBranches, setAdminBranches] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const { rootAncestorId, rootAncestor } = useBranchRoot();
   const pendingTasks = usePendingTasksCount();
   const adminPending = useBranchAdminPendingCount();
@@ -236,8 +237,13 @@ export default function Layout({ children }) {
         {user && <BranchTransferInvitation branches={adminBranches} user={user} onResponded={() => base44.entities.Branch.list().then(setAdminBranches).catch(() => {})} />}
         <main className="min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
           {location.pathname !== '/' && <PageHero />}
-          {/* Slide-in on each route change; reduced-motion users get an instant swap. */}
-          <div key={location.pathname} className="page-slide">
+          {/* Direction-aware push/pop: forward navigation slides in from the right,
+              going back slides in from the left. The transform is dropped once the
+              animation ends so fixed dialogs stay anchored to the viewport. */}
+          <div
+            key={location.pathname}
+            className={`page-slide ${navigationType === 'POP' ? 'page-slide-pop' : 'page-slide-push'}`}
+          >
             {children}
           </div>
         </main>

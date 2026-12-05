@@ -3,6 +3,7 @@ import { Loader2, Search, Brain, HelpCircle, ChevronDown, ChevronUp, ExternalLin
 import { base44 } from '@/api/base44Client';
 import AdminEventEditor from '@/components/admin/AdminEventEditor';
 import SourceDocumentDialog from '@/components/SourceDocumentDialog';
+import DarkSelect from '@/components/DarkSelect';
 
 const typeOptions = [
   { value: 'photo', label: 'Photograph' },
@@ -235,15 +236,20 @@ export default function AdminUncategorized({ refreshKey, scope }) {
                         className="p-1.5 rounded-lg bg-[rgba(201,145,58,0.06)] text-parchment/40 border border-[rgba(201,145,58,0.1)] hover:text-amber-light transition-colors" title="Open detail page">
                         <ExternalLink size={14} />
                       </a>
-                      <select
-                        value=""
-                        onChange={e => { if (e.target.value) recategorize(item.id, e.target.value); }}
-                        disabled={recategorizing === item.id}
-                        className="bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-2 py-1.5 text-xs text-parchment focus:outline-none focus:border-[#C9913A] disabled:opacity-50"
-                      >
-                        <option value="">Reclassify...</option>
-                        {typeOptions.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                      </select>
+                      <div className="w-auto min-w-[130px]">
+                        <DarkSelect
+                          value=""
+                          onChange={v => { if (v) recategorize(item.id, v); }}
+                          disabled={recategorizing === item.id}
+                          options={[
+                            { value: '', label: 'Reclassify...' },
+                            ...typeOptions.map(t => ({ value: t.value, label: t.label })),
+                          ]}
+                          placeholder="Reclassify..."
+                          ariaLabel="Reclassify this item"
+                          className="px-2 py-1.5 text-xs"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

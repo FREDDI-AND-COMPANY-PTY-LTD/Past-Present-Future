@@ -7,6 +7,7 @@ import ReviewToolbar from '@/components/review/ReviewToolbar';
 import ReviewStateTabs from '@/components/review/ReviewStateTabs';
 import ReviewCard from '@/components/review/ReviewCard';
 import { useReviewQueue } from '@/hooks/useReviewQueue';
+import PullToRefresh from '@/components/PullToRefresh';
 import { useToast } from '@/components/ui/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import { sortItems } from '@/lib/reviewMeta';
@@ -208,6 +209,7 @@ export default function Review() {
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={() => reload()}>
       <div className="px-6 lg:px-12 py-8 max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-12 h-12 rounded-xl bg-[rgba(201,145,58,0.1)] border border-[rgba(201,145,58,0.2)] flex items-center justify-center">
@@ -306,6 +308,7 @@ export default function Review() {
           )}
         </div>
       </div>
+      </PullToRefresh>
     </Layout>
   );
 }

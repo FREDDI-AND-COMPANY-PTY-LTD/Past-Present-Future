@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
+import PullToRefresh from '@/components/PullToRefresh';
 import GoogleMap from '@/components/GoogleMap';
 import MigrationTimeline from '@/components/MigrationTimeline';
 import { useBranchRoot } from '@/hooks/useBranchRoot';
@@ -58,17 +59,24 @@ export default function MapPage() {
   const [showResidences, setShowResidences] = useState(true);
   const { descendantIds, loading: branchLoading } = useBranchRoot();
 
-  useEffect(() => {
-    Promise.all([
-      base44.entities.ContentItem.filter({}),
-      base44.entities.MigrationRoute.filter({}),
-      base44.entities.Ancestor.list(),
-    ]).then(([items, rts, ancs]) => {
+  const load = useCallback(async () => {
+    try {
+      const [items, rts, ancs] = await Promise.all([
+        base44.entities.ContentItem.filter({}),
+        base44.entities.MigrationRoute.filter({}),
+        base44.entities.Ancestor.list(),
+      ]);
       setContentItems(items || []);
       setRoutes(rts || []);
       setAncestors(ancs || []);
-    }).catch(() => {}).finally(() => setLoading(false));
+    } catch (e) {
+      // keep the map already on screen if the refresh fails
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   // Only show admin-reviewed content on the public map
   const reviewedItems = contentItems.filter(i => i.review_status === 'reviewed' && !i.parent_content_item_id);
@@ -135,6 +143,7 @@ export default function MapPage() {
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={load}>
       <div className="px-6 lg:px-12 py-8 max-w-7xl mx-auto">
         <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -190,6 +199,7 @@ export default function MapPage() {
           </div>
         </div>
       </div>
+      </PullToRefresh>
     </Layout>
   );
 }

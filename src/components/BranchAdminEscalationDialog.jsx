@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Mic, MicOff, Send, Loader2, Check, LifeBuoy, AlertTriangle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 const SpeechRecognition = typeof window !== 'undefined'
   ? (window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -123,10 +124,13 @@ export default function BranchAdminEscalationDialog({ open, onClose, branches, u
               {(branches || []).length > 1 && (
                 <div>
                   <label className="text-sm text-parchment/60 mb-1 block">Branch</label>
-                  <select value={branchId} onChange={e => setBranchId(e.target.value)}
-                    className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-sm text-parchment focus:outline-none focus:border-[#C9913A]">
-                    {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select>
+                  <DarkSelect
+                    value={branchId}
+                    onChange={setBranchId}
+                    options={branches.map(b => ({ value: b.id, label: b.name }))}
+                    placeholder="Select a branch"
+                    ariaLabel="Branch"
+                  />
                 </div>
               )}
 

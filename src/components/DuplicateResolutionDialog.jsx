@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, X, Trash2, GitMerge, Loader2, Check, ExternalLink, Flag, HelpCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 const SCALAR_FIELDS = [
   { key: 'title', label: 'Title' },
@@ -80,16 +81,17 @@ function FieldRow({ field, resolution, onResolve, users, currentUser }) {
       )}
       {source === 'query' && (
         <div className="mt-2 space-y-2">
-          <select
+          <DarkSelect
             value={resolution?.query_target_user_id || ''}
-            onChange={e => onResolve({ query_target_user_id: e.target.value })}
-            className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-3 py-2 text-xs text-parchment focus:outline-none focus:border-[#C9913A]"
-          >
-            <option value="">Select a family member to ask…</option>
-            {users.filter(u => u.id !== currentUser?.id).map(u => (
-              <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
-            ))}
-          </select>
+            onChange={v => onResolve({ query_target_user_id: v })}
+            options={[
+              { value: '', label: 'Select a family member to ask…' },
+              ...users.filter(u => u.id !== currentUser?.id).map(u => ({ value: u.id, label: u.full_name || u.email })),
+            ]}
+            placeholder="Select a family member to ask…"
+            ariaLabel="Family member to ask"
+            className="px-3 py-2 text-xs"
+          />
           <input
             value={resolution?.query_text || ''}
             onChange={e => onResolve({ query_text: e.target.value })}
@@ -270,7 +272,7 @@ export default function DuplicateResolutionDialog({ duplicates, newItemId, newIt
               <span className="text-xs text-parchment/40 ml-2">{activeIdx + 1} of {duplicates.length}</span>
             )}
           </div>
-          <button onClick={handleClose} className="text-parchment/40 hover:text-parchment transition-colors">
+          <button onClick={handleClose} aria-label="Close" className="text-parchment/40 hover:text-parchment transition-colors">
             <X size={20} />
           </button>
         </div>

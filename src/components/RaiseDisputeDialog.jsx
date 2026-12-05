@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Flag, X, Loader2, Check, Upload, FileText, Paperclip, Tag } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 const ANCESTOR_FIELDS = [
   { key: 'full_name', label: 'Full Name' },
@@ -164,15 +165,13 @@ export default function RaiseDisputeDialog({ entityType, entityId, ancestorId, b
 
             <div>
               <label className="text-sm text-parchment/60 mb-2 block">Which field is disputed?</label>
-              <select
+              <DarkSelect
                 value={fieldName}
-                onChange={e => setFieldName(e.target.value)}
-                className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-sm text-parchment focus:outline-none focus:border-[#C9913A]"
-              >
-                {fields.map(f => (
-                  <option key={f.key} value={f.key}>{f.label}</option>
-                ))}
-              </select>
+                onChange={setFieldName}
+                options={fields.map(f => ({ value: f.key, label: f.label }))}
+                placeholder="Select a field"
+                ariaLabel="Which field is disputed"
+              />
             </div>
 
             <div>

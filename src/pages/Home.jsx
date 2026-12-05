@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, MapPin, Clock, Network, Users, Sparkles, GitBranch } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -10,6 +10,7 @@ import { useBranchRoot } from '@/hooks/useBranchRoot';
 import { useArchivePhotos } from '@/hooks/useArchivePhotos';
 import CropImage from '@/components/CropImage';
 import BranchAdminReviewCard from '@/components/BranchAdminReviewCard';
+import PullToRefresh from '@/components/PullToRefresh';
 
 export default function Home() {
   const [recentItems, setRecentItems] = useState([]);
@@ -27,18 +28,26 @@ export default function Home() {
 
   const heroPhoto = heroPhotoIdx !== null ? photos[heroPhotoIdx] : null;
 
-  useEffect(() => {
-    Promise.all([
-      base44.entities.ContentItem.list('-created_date', 6),
-      base44.entities.Ancestor.list('-created_date', 8),
-    ]).then(([items, ancs]) => {
+  const load = useCallback(async () => {
+    try {
+      const [items, ancs] = await Promise.all([
+        base44.entities.ContentItem.list('-created_date', 6),
+        base44.entities.Ancestor.list('-created_date', 8),
+      ]);
       setRecentItems((items || []).filter(i => !i.parent_content_item_id));
       setAncestors(ancs || []);
-    }).catch(() => {}).finally(() => setLoading(false));
+    } catch (e) {
+      // keep the page already on screen if the refresh fails
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={load}>
       <UploadHelperBanner />
       {/* Hero */}
       <section className="relative h-[70vh] min-h-[500px] flex items-center justify-center">
@@ -167,7 +176,7 @@ export default function Home() {
           </Link>
         </section>
       )}
-
+      </PullToRefresh>
     </Layout>
   );
 }

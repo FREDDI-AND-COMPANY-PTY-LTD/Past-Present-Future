@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import DarkSelect from '@/components/DarkSelect';
 
 const MONTHS = [
   { value: 1, label: 'Jan' }, { value: 2, label: 'Feb' }, { value: 3, label: 'Mar' },
@@ -54,32 +55,28 @@ export default function DateSelectInput({ value, onChange, className = '' }) {
 
   return (
     <div className={`flex gap-2 ${className}`}>
-      <select
+      <DarkSelect
         value={parts.day}
-        onChange={(e) => emit({ ...parts, day: e.target.value })}
-        className={selectClass}
-        style={{ colorScheme: 'dark' }}
-        aria-label="Day"
-        data-testid="birth-day"
-      >
-        <option value="">Day</option>
-        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-          <option key={d} value={d}>{d}</option>
-        ))}
-      </select>
-      <select
+        onChange={(v) => emit({ ...parts, day: v })}
+        options={[
+          { value: '', label: 'Day' },
+          ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+        ]}
+        placeholder="Day"
+        ariaLabel="Day"
+        className="px-2 py-2 text-sm"
+      />
+      <DarkSelect
         value={parts.month}
-        onChange={(e) => emit({ ...parts, month: e.target.value })}
-        className={selectClass}
-        style={{ colorScheme: 'dark' }}
-        aria-label="Month"
-        data-testid="birth-month"
-      >
-        <option value="">Month</option>
-        {MONTHS.map((mo) => (
-          <option key={mo.value} value={mo.value}>{mo.label}</option>
-        ))}
-      </select>
+        onChange={(v) => emit({ ...parts, month: v })}
+        options={[
+          { value: '', label: 'Month' },
+          ...MONTHS.map((mo) => ({ value: String(mo.value), label: mo.label })),
+        ]}
+        placeholder="Month"
+        ariaLabel="Month"
+        className="px-2 py-2 text-sm"
+      />
       <input
         type="text"
         inputMode="numeric"

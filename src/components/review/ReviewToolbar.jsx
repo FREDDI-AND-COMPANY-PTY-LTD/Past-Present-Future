@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDownUp } from 'lucide-react';
 import { REVIEW_TYPES, SORTS } from '@/lib/reviewMeta';
+import DarkSelect from '@/components/DarkSelect';
 
 export default function ReviewToolbar({ scope, onScopeChange, branchLabel, sort, onSortChange, type, onTypeChange, counts }) {
   const total = Object.values(counts || {}).reduce((sum, n) => sum + (n || 0), 0);
@@ -26,13 +27,14 @@ export default function ReviewToolbar({ scope, onScopeChange, branchLabel, sort,
 
         <label className="flex items-center gap-2 ml-auto text-xs text-parchment/50">
           <ArrowDownUp size={14} className="text-gold/70" />
-          <select
+          <DarkSelect
             value={sort}
-            onChange={(e) => onSortChange(e.target.value)}
-            className="bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-3 py-2 text-xs text-parchment focus:outline-none focus:border-[#C9913A]"
-          >
-            {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-          </select>
+            onChange={onSortChange}
+            options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+            placeholder="Sort"
+            ariaLabel="Sort order"
+            className="w-auto min-w-[140px] px-3 py-2 text-xs"
+          />
         </label>
       </div>
 

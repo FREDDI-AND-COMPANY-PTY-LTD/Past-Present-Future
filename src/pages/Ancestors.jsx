@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import Layout from '@/components/Layout';
+import PullToRefresh from '@/components/PullToRefresh';
 import AncestorAvatar from '@/components/AncestorAvatar';
 import SearchBar from '@/components/SearchBar';
 import { formatAncestorName } from '@/lib/ancestorName';
@@ -10,12 +11,18 @@ export default function Ancestors() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    base44.entities.Ancestor.list('full_name')
-      .then(setAncestors)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const load = useCallback(async () => {
+    try {
+      const list = await base44.entities.Ancestor.list('full_name');
+      setAncestors(list || []);
+    } catch (e) {
+      // keep the list already on screen if the refresh fails
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const filtered = ancestors.filter(a => {
     if (filter === 'living') return a.living;
@@ -25,6 +32,7 @@ export default function Ancestors() {
 
   return (
     <Layout>
+      <PullToRefresh onRefresh={load}>
       <div className="px-6 lg:px-12 py-12 max-w-7xl mx-auto">
         <div className="mb-10">
           <h1 className="font-display text-4xl md:text-5xl text-parchment mb-3">Ancestors</h1>
@@ -83,6 +91,7 @@ export default function Ancestors() {
           </div>
         )}
       </div>
+      </PullToRefresh>
     </Layout>
   );
 }

@@ -254,10 +254,9 @@ select,
   }
 }
 
-/* Opacity only: a transform here would make fixed dialogs inside a page scroll
-   with the content instead of covering the screen. */
+/* Reduced-motion / fallback: plain fade. */
 .page-slide {
-  animation: pageSlide 0.22s ease-out both;
+  animation: pageSlide 0.22s ease-out;
 }
 
 @keyframes pageSlide {
@@ -267,6 +266,46 @@ select,
   to {
     opacity: 1;
   }
+}
+
+/* Direction-aware push/pop route transitions. Deliberately no fill-mode: the
+   transform is cleared when the animation ends, so a fixed dialog inside a page
+   stays anchored to the viewport instead of scrolling with the content. */
+.page-slide-push {
+  animation: pageSlidePush 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.page-slide-pop {
+  animation: pageSlidePop 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes pageSlidePush {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pageSlidePop {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Tiny badge/label sizes get a readable floor on phones. */
+[class*="text-[9px]"],
+[class*="text-[10px]"] {
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 @media (prefers-reduced-motion: reduce) {

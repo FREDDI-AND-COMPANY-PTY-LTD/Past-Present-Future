@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, Check, Search, GitBranch, Users } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 // Lets an admin connect a staged ancestor to existing family members and a
 // branch, then promote them to admin_verified in one action. Only ancestors
@@ -25,7 +26,7 @@ function ExistingPicker({ label, allAncestors, excludeId, selected, onSelect }) 
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[rgba(201,145,58,0.1)] border border-[rgba(201,145,58,0.25)]">
           <div className="w-5 h-5 rounded-full bg-[rgba(201,145,58,0.15)] flex items-center justify-center text-[10px] text-gold">{(selected.full_name || '?').charAt(0)}</div>
           <span className="text-sm text-parchment truncate">{selected.full_name}</span>
-          <button onClick={() => onSelect(null)} className="ml-auto text-parchment/40 hover:text-parchment"><X size={12} /></button>
+          <button onClick={() => onSelect(null)} aria-label="Clear selection" className="ml-auto text-parchment/40 hover:text-parchment"><X size={12} /></button>
         </div>
       ) : (
         <div className="max-h-28 overflow-y-auto rounded-lg border border-[rgba(201,145,58,0.12)] bg-[#0D0B0A]">
@@ -86,7 +87,7 @@ export default function VerifyConnectDialog({ ancestor, onClose, onVerified }) {
             <Users size={20} className="text-gold" />
             <h3 className="font-display text-lg text-parchment">Verify & Connect</h3>
           </div>
-          <button onClick={onClose} className="text-parchment/40 hover:text-parchment transition-colors"><X size={20} /></button>
+          <button onClick={onClose} aria-label="Close" className="text-parchment/40 hover:text-parchment transition-colors"><X size={20} /></button>
         </div>
 
         {done ? (
@@ -107,11 +108,17 @@ export default function VerifyConnectDialog({ ancestor, onClose, onVerified }) {
             <ExistingPicker label="Husband / Wife" allAncestors={allAncestors} excludeId={ancestor.id} selected={partner} onSelect={setPartner} />
             <div>
               <label className="text-xs text-parchment/50 mb-1 flex items-center gap-1"><GitBranch size={11} /> Branch</label>
-              <select value={branchId} onChange={e => setBranchId(e.target.value)}
-                className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-[#C9913A]">
-                <option value="">— Not assigned —</option>
-                {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <DarkSelect
+                value={branchId}
+                onChange={setBranchId}
+                options={[
+                  { value: '', label: '— Not assigned —' },
+                  ...branches.map(b => ({ value: b.id, label: b.name })),
+                ]}
+                placeholder="— Not assigned —"
+                ariaLabel="Branch"
+                className="px-3 py-2 text-sm"
+              />
             </div>
             <p className="text-[11px] text-parchment/40">Only ancestors already in the archive can be selected here. To add a brand-new relative, close this and use "Add Ancestor", then return to connect them.</p>
             <div className="flex gap-3 pt-1">

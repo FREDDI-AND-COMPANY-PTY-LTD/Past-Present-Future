@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { HelpCircle, X, Loader2, Check, Tag } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import DarkSelect from '@/components/DarkSelect';
 
 // Build the list of queryable fields from the content item
 const FIELDS = [
@@ -63,7 +64,7 @@ export default function RaiseQueryDialog({ item, onClose, onSubmitted }) {
             <HelpCircle size={20} className="text-gold" />
             <h3 className="font-display text-lg text-parchment">Raise a Query</h3>
           </div>
-          <button onClick={onClose} className="text-parchment/40 hover:text-parchment transition-colors">
+          <button onClick={onClose} aria-label="Close" className="text-parchment/40 hover:text-parchment transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -81,15 +82,13 @@ export default function RaiseQueryDialog({ item, onClose, onSubmitted }) {
             {/* Field selector */}
             <div>
               <label className="text-sm text-parchment/60 mb-2 block">Which piece of data are you querying?</label>
-              <select
+              <DarkSelect
                 value={fieldName}
-                onChange={e => setFieldName(e.target.value)}
-                className="w-full bg-[#0D0B0A] border border-[rgba(201,145,58,0.2)] rounded-lg px-4 py-2.5 text-sm text-parchment focus:outline-none focus:border-[#C9913A]"
-              >
-                {FIELDS.map(f => (
-                  <option key={f.key} value={f.key}>{f.label}</option>
-                ))}
-              </select>
+                onChange={setFieldName}
+                options={FIELDS.map(f => ({ value: f.key, label: f.label }))}
+                placeholder="Select a field"
+                ariaLabel="Which piece of data are you querying"
+              />
             </div>
 
             {/* Query text */}
