@@ -458,15 +458,16 @@ export default function UploadAssistant({ rootAncestor }) {
       {/* Floating button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#C9913A] to-[#E8C97A] text-charcoal shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-105 ${isOpen ? 'opacity-0 pointer-events-none' : 'gold-pulse'}`}
+        className={`fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:right-6 lg:bottom-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#C9913A] to-[#E8C97A] text-charcoal shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-105 ${isOpen ? 'opacity-0 pointer-events-none' : 'gold-pulse'}`}
         title="AI Help Assistant"
+        aria-label="Open AI help assistant"
       >
         <Sparkles size={24} />
       </button>
 
       {/* Chat panel */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[calc(100vw-3rem)] sm:w-96 max-h-[70vh] flex flex-col aged-card rounded-2xl overflow-hidden shadow-2xl animate-fade-in-up">
+        <div className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:right-6 lg:bottom-6 z-50 w-[calc(100vw-3rem)] sm:w-96 max-h-[70vh] flex flex-col aged-card rounded-2xl overflow-hidden shadow-2xl animate-fade-in-up">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-[#1A1614] border-b border-[rgba(201,145,58,0.2)]">
             <div className="flex items-center gap-2">

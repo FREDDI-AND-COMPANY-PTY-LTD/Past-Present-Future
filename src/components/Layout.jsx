@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck } from 'lucide-react';
+import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ReportProblemDialog from '@/components/ReportProblemDialog';
 import InviteUserDialog from '@/components/InviteUserDialog';
@@ -14,6 +14,8 @@ import UploadAssistant from '@/components/UploadAssistant';
 import PageHero from '@/components/PageHero';
 import TaskNotificationBadge from '@/components/TaskNotificationBadge';
 import InstallAppButton from '@/components/InstallAppButton';
+import MobileTabBar from '@/components/MobileTabBar';
+import DeleteAccountDialog from '@/components/DeleteAccountDialog';
 import { useBranchRoot } from '@/hooks/useBranchRoot';
 import { usePendingTasksCount } from '@/hooks/usePendingTasksCount';
 import { useBranchAdminPendingCount } from '@/hooks/useBranchAdminPendingCount';
@@ -35,6 +37,7 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [shareTrialOpen, setShareTrialOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [adminBranches, setAdminBranches] = useState([]);
   const location = useLocation();
@@ -78,12 +81,19 @@ export default function Layout({ children }) {
   return (
     <div className="min-h-screen bg-charcoal flex flex-col lg:flex-row">
       {/* Top bar - mobile */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-charcoal/95 backdrop-blur-md border-b border-[rgba(201,145,58,0.15)] px-4 h-16 flex items-center justify-between">
+      <div
+        className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-charcoal/95 backdrop-blur-md border-b border-[rgba(201,145,58,0.15)] px-4 flex items-center justify-between"
+        style={{ height: 'calc(4rem + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)', paddingLeft: 'calc(1rem + env(safe-area-inset-left))', paddingRight: 'calc(1rem + env(safe-area-inset-right))' }}
+      >
         <Link to={branchRootPath} className="relative font-display text-lg text-gold tracking-wide">
           {sidebarTitle}
           <TaskNotificationBadge count={pendingTasks} to={isReviewer ? '/app/review' : '/tasks'} />
         </Link>
-        <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-parchment p-2">
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="text-parchment p-2"
+        >
           {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
@@ -187,6 +197,13 @@ export default function Layout({ children }) {
                 <BranchUpgradeForm user={user} onUpdate={setUser} />
               </div>
               <LogoutButton user={user} />
+              <button
+                onClick={() => { setSidebarOpen(false); setDeleteAccountOpen(true); }}
+                className="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-red-900/25 text-parchment/40 text-xs hover:text-red-400 hover:border-red-900/40 transition-colors"
+              >
+                <Trash2 size={12} />
+                Delete my account
+              </button>
             </>
           ) : (
             <div className="space-y-2">
@@ -214,12 +231,15 @@ export default function Layout({ children }) {
       )}
 
       {/* Main content */}
-      <div className="flex-1 pt-16 lg:pt-0">
+      <div className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] lg:pt-0">
         {user && <NotificationPopup />}
         {user && <BranchTransferInvitation branches={adminBranches} user={user} onResponded={() => base44.entities.Branch.list().then(setAdminBranches).catch(() => {})} />}
-        <main className="min-h-screen">
+        <main className="min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
           {location.pathname !== '/' && <PageHero />}
-          {children}
+          {/* Slide-in on each route change; reduced-motion users get an instant swap. */}
+          <div key={location.pathname} className="page-slide">
+            {children}
+          </div>
         </main>
 
         {/* Footer */}
@@ -246,6 +266,8 @@ export default function Layout({ children }) {
 
       <InviteUserDialog open={inviteOpen} onClose={() => setInviteOpen(false)} user={user} />
       <ShareTrialDialog open={shareTrialOpen} onClose={() => setShareTrialOpen(false)} user={user} />
+      <DeleteAccountDialog open={deleteAccountOpen} onClose={() => setDeleteAccountOpen(false)} user={user} />
+      <MobileTabBar />
     </div>
   );
 }

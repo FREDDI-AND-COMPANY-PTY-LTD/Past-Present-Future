@@ -202,3 +202,80 @@
 .leaflet-control-attribution a {
   color: rgba(201, 145, 58, 0.6) !important;
 }
+
+/* ── Mobile / Android WebView behaviour ───────────────────────────── */
+
+/* No rubber-band overscroll on the page itself; inner scroll panes contain it. */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.overflow-y-auto,
+.overflow-auto,
+.overflow-x-auto,
+.overscroll-contain {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Chrome (buttons, tabs, nav, icons) is not selectable; content stays selectable. */
+button,
+[role="button"],
+[role="tab"],
+nav a,
+.tab-bar,
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Minimum comfortable tap target for icon-only controls on phones/tablets. */
+@media (max-width: 1023px) {
+  body {
+    font-size: 14px;
+  }
+  button[aria-label],
+  .tap-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Opacity only: a transform here would make fixed dialogs inside a page scroll
+   with the content instead of covering the screen. */
+.page-slide {
+  animation: pageSlide 0.22s ease-out both;
+}
+
+@keyframes pageSlide {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
