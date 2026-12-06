@@ -31,6 +31,8 @@ export default function ArchiveDataset() {
   const [importResult, setImportResult] = useState(null);
   const [verifying, setVerifying] = useState(false);
   const [fixityResult, setFixityResult] = useState(null);
+  const [sealingAudit, setSealingAudit] = useState(false);
+  const [auditResult, setAuditResult] = useState(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -126,6 +128,18 @@ export default function ArchiveDataset() {
     setImporting(false);
   };
 
+  const handleSealAudit = async () => {
+    setSealingAudit(true);
+    setAuditResult(null);
+    try {
+      const res = await base44.functions.invoke('sealAuditLog', {});
+      setAuditResult(res.data);
+    } catch (e) {
+      setAuditResult({ error: e.message || 'Audit check failed' });
+    }
+    setSealingAudit(false);
+  };
+
   const handleVerifyFixity = async () => {
     setVerifying(true);
     setFixityResult(null);
@@ -196,6 +210,15 @@ export default function ArchiveDataset() {
               Verify Integrity
             </button>
             <button
+              onClick={handleSealAudit}
+              disabled={sealingAudit}
+              title="Seal & verify the audit trail — confirms the activity log hasn't been altered, reordered or deleted (tamper-evident hash chain)."
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[rgba(201,145,58,0.3)] text-amber-light text-sm hover:bg-[rgba(201,145,58,0.08)] transition-colors disabled:opacity-50"
+            >
+              {sealingAudit ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+              Verify Audit Trail
+            </button>
+            <button
               onClick={handleBackup}
               disabled={backingUp || !data}
               className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#C9913A] to-[#E8C97A] text-charcoal font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50 gold-glow"
@@ -242,6 +265,22 @@ export default function ArchiveDataset() {
                   <p className="text-xs text-parchment/40">
                     Parsed {importResult.counts?.individuals_parsed} people, {importResult.counts?.families_parsed} families · {importResult.counts?.relationships_linked} relationships linked. Review the staged records in the Review queue.
                   </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {auditResult && (
+          <div className={`aged-card rounded-xl p-4 mb-6 flex items-center gap-3 ${auditResult.error || auditResult.status === 'broken' ? 'border-red-500/30' : 'border-[rgba(201,145,58,0.4)]'}`}>
+            {auditResult.error ? (
+              <p className="text-sm text-red-400">Audit check failed: {auditResult.error}</p>
+            ) : (
+              <>
+                <Check size={20} className={auditResult.status === 'broken' ? 'text-red-400' : 'text-gold'} />
+                <div>
+                  <p className="text-sm text-parchment">{auditResult.message}</p>
+                  <p className="text-xs text-parchment/40">{auditResult.total} entries · {auditResult.verified} verified · {auditResult.sealed} newly sealed · {auditResult.breaks?.length || 0} break(s)</p>
                 </div>
               </>
             )}

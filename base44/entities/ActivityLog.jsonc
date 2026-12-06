@@ -49,6 +49,18 @@
     "description": {
       "type": "string",
       "description": "Human-readable description of the action"
+    },
+    "sequence": {
+      "type": "number",
+      "description": "Position in the sealed audit chain (assigned by sealAuditLog in created-date order)."
+    },
+    "prev_hash": {
+      "type": "string",
+      "description": "entry_hash of the previous sealed entry — links this entry to its predecessor to form a tamper-evident chain."
+    },
+    "entry_hash": {
+      "type": "string",
+      "description": "SHA-256 over prev_hash + this entry's immutable fields. Recomputed on each seal; a changed or deleted past entry breaks the chain."
     }
   },
   "required": [
