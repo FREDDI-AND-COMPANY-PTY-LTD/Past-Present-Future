@@ -34,7 +34,7 @@ export default function Home() {
         base44.entities.ContentItem.list('-created_date', 6),
         base44.entities.Ancestor.list('-created_date', 8),
       ]);
-      setRecentItems((items || []).filter(i => !i.parent_content_item_id));
+      setRecentItems((items || []).filter(i => !i.parent_content_item_id && !i.is_deleted));
       setAncestors(ancs || []);
     } catch (e) {
       // keep the page already on screen if the refresh fails

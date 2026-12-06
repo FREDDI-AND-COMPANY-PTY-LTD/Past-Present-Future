@@ -17,7 +17,7 @@ export function useArchivePhotos() {
     if (!fetchPromise) {
       fetchPromise = base44.entities.ContentItem.filter({ content_type: 'photo' }, '-created_date', 100)
         .then(items => {
-          cachedPhotos = (items || []).filter(i => i.file_url);
+          cachedPhotos = (items || []).filter(i => i.file_url && !i.is_deleted);
           return cachedPhotos;
         })
         .catch(() => {

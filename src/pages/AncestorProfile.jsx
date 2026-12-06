@@ -52,7 +52,7 @@ export default function AncestorProfile() {
       setParents({ mother, father });
       setPartner(part);
       const tagged = (items || []).filter(item =>
-        item.ancestor_ids?.includes(id) && !item.parent_content_item_id
+        item.ancestor_ids?.includes(id) && !item.parent_content_item_id && !item.is_deleted
       );
       setContentItems(tagged);
     }).catch(() => {}).finally(() => setLoading(false));
