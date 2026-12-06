@@ -1,11 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-// Past-Present-Future — GEDCOM import.
-// Parses a GEDCOM 5.5.1 file and creates Ancestor records as review_status
-// 'staged', then links relationships (father/mother/partner) from FAM records.
-// Everything lands STAGED so it enters the review queue — nothing is added to
-// the trusted archive without curation. The existing duplicate-scan workflow
-// fires on each created ancestor, so re-imports surface as duplicates to merge.
+// Past-Present-Future — GEDCOM import (relationship-aware).
+// Parses a GEDCOM 5.5.1 file, creates each INDI as a review_status 'staged'
+// Ancestor, links the denormalised father/mother/partner pointers, AND creates
+// Relationship records (unions with marriage dates/divorce; parentage with
+// type from PEDI) so the full model round-trips. Everything STAGED -> review
+// queue; the duplicate-scan workflow fires on each created ancestor.
 
 const MAX_INDIVIDUALS = 2000;
 
@@ -24,12 +24,17 @@ function sexValue(s) {
   if (v === 'F') return 'female';
   return '';
 }
+function parentageTypeFromPedi(pedi) {
+  if (pedi === 'adopted') return 'adoptive';
+  if (pedi === 'foster') return 'foster';
+  return 'biological';
+}
 
 function parseGedcom(text) {
   const lines = String(text || '').split(/\r?\n/);
   const indis = [];
   const fams = [];
-  let cur = null, curType = null, ctx1 = null;
+  let cur = null, curType = null, ctx1 = null, lastFamc = null;
   for (const raw of lines) {
     if (!raw.trim()) continue;
     const m = raw.match(/^(\d+)\s+(@[^@]+@)?\s*(\S+)(?:\s(.*))?$/);
@@ -40,9 +45,9 @@ function parseGedcom(text) {
     const val = (m[4] || '').replace(/@@/g, '@');
 
     if (level === 0) {
-      ctx1 = null;
-      if (tag === 'INDI') { cur = { xref, full: '', lastName: '', maiden: '', sex: '', birt: {}, deat: {}, nati: '', refn: '', note: '', hasDeat: false }; curType = 'INDI'; indis.push(cur); }
-      else if (tag === 'FAM') { cur = { xref, husb: '', wife: '', chil: [] }; curType = 'FAM'; fams.push(cur); }
+      ctx1 = null; lastFamc = null;
+      if (tag === 'INDI') { cur = { xref, full: '', lastName: '', maiden: '', sex: '', birt: {}, deat: {}, nati: '', refn: '', note: '', hasDeat: false, famc: [] }; curType = 'INDI'; indis.push(cur); }
+      else if (tag === 'FAM') { cur = { xref, husb: '', wife: '', chil: [], marr: null, div: null }; curType = 'FAM'; fams.push(cur); }
       else { cur = null; curType = null; }
       continue;
     }
@@ -50,24 +55,34 @@ function parseGedcom(text) {
 
     if (curType === 'INDI') {
       if (level === 1) {
-        ctx1 = tag;
+        ctx1 = tag; lastFamc = null;
         if (tag === 'NAME') { if (!cur.full) cur.full = val; cur.lastName = val; }
         else if (tag === 'SEX') cur.sex = val;
         else if (tag === 'NATI') cur.nati = val;
         else if (tag === 'REFN') cur.refn = val;
-        else if (tag === 'DEAT') { cur.hasDeat = true; }
-        else if (tag === 'NOTE') { cur.note = (cur.note ? cur.note + ' ' : '') + val; }
+        else if (tag === 'DEAT') cur.hasDeat = true;
+        else if (tag === 'NOTE') cur.note = (cur.note ? cur.note + ' ' : '') + val;
+        else if (tag === 'FAMC') { lastFamc = { xref: val, pedi: '' }; cur.famc.push(lastFamc); }
       } else if (level === 2) {
         if (ctx1 === 'BIRT') { if (tag === 'DATE') cur.birt.date = val; else if (tag === 'PLAC') cur.birt.place = val; }
         else if (ctx1 === 'DEAT') { cur.hasDeat = true; if (tag === 'DATE') cur.deat.date = val; else if (tag === 'PLAC') cur.deat.place = val; }
         else if (ctx1 === 'NAME' && tag === 'TYPE' && /maiden/i.test(val)) { const mm = String(cur.lastName).match(/\/([^/]*)\//); if (mm) cur.maiden = mm[1].trim(); }
+        else if (ctx1 === 'FAMC' && tag === 'PEDI' && lastFamc) lastFamc.pedi = val.trim().toLowerCase();
         else if (ctx1 === 'NOTE' && tag === 'CONC') cur.note += val;
         else if (ctx1 === 'NOTE' && tag === 'CONT') cur.note += '\n' + val;
       }
-    } else if (curType === 'FAM' && level === 1) {
-      if (tag === 'HUSB') cur.husb = val;
-      else if (tag === 'WIFE') cur.wife = val;
-      else if (tag === 'CHIL') cur.chil.push(val);
+    } else if (curType === 'FAM') {
+      if (level === 1) {
+        ctx1 = tag;
+        if (tag === 'HUSB') cur.husb = val;
+        else if (tag === 'WIFE') cur.wife = val;
+        else if (tag === 'CHIL') cur.chil.push(val);
+        else if (tag === 'MARR') cur.marr = {};
+        else if (tag === 'DIV') cur.div = {};
+      } else if (level === 2) {
+        if (ctx1 === 'MARR') { if (!cur.marr) cur.marr = {}; if (tag === 'DATE') cur.marr.date = val; else if (tag === 'PLAC') cur.marr.place = val; }
+        else if (ctx1 === 'DIV') { if (!cur.div) cur.div = {}; if (tag === 'DATE') cur.div.date = val; }
+      }
     }
   }
   return { indis, fams };
@@ -116,11 +131,12 @@ Deno.serve(async (req) => {
     }));
 
     const idByXref = new Map();
+    const indiByXref = new Map();
+    indis.forEach((ind) => indiByXref.set(ind.xref, ind));
     let createdCount = 0, failed = 0;
     created.forEach((c) => { if (c.id) { idByXref.set(c.xref, c.id); createdCount++; } else failed++; });
 
-    // Pass 2 — link relationships from FAM records (first partner wins; the
-    // single-partner limit is lifted by the relationship-model upgrade).
+    // Pass 2 — denormalised pointers (tree backbone).
     const patches = new Map();
     const setField = (id, field, value) => {
       if (!id || !value) return;
@@ -132,20 +148,42 @@ Deno.serve(async (req) => {
       const H = idByXref.get(f.husb);
       const W = idByXref.get(f.wife);
       if (H && W) { setField(H, 'partner_id', W); setField(W, 'partner_id', H); }
+      f.chil.forEach((cx) => { const C = idByXref.get(cx); if (!C) return; if (H) setField(C, 'father_id', H); if (W) setField(C, 'mother_id', W); });
+    });
+    await Promise.all([...patches.entries()].map(([id, p]) => sr.entities.Ancestor.update(id, p).catch(() => null)));
+
+    // Pass 3 — Relationship records (full model).
+    const relPayloads = [];
+    fams.forEach((f) => {
+      const H = idByXref.get(f.husb);
+      const W = idByXref.get(f.wife);
+      if (H && W) {
+        relPayloads.push({
+          category: 'union', from_ancestor_id: H, to_ancestor_id: W, union_type: 'marriage',
+          start_date: f.marr?.date || '', place: f.marr?.place || '',
+          status: f.div ? 'divorced' : 'current', end_date: f.div?.date || '', is_primary: true,
+        });
+      }
       f.chil.forEach((cx) => {
         const C = idByXref.get(cx);
         if (!C) return;
-        if (H) setField(C, 'father_id', H);
-        if (W) setField(C, 'mother_id', W);
+        const childIndi = indiByXref.get(cx);
+        const fe = childIndi?.famc?.find((e) => e.xref === f.xref);
+        const ptype = parentageTypeFromPedi(fe?.pedi || '');
+        if (H) relPayloads.push({ category: 'parentage', from_ancestor_id: H, to_ancestor_id: C, parentage_type: ptype, is_primary: true });
+        if (W) relPayloads.push({ category: 'parentage', from_ancestor_id: W, to_ancestor_id: C, parentage_type: ptype, is_primary: true });
       });
     });
-    await Promise.all([...patches.entries()].map(([id, p]) => sr.entities.Ancestor.update(id, p).catch(() => null)));
+    await Promise.all(relPayloads.map((r) => sr.entities.Relationship.create({
+      ...r, created_by_id: user.id, created_by_name: user.full_name || '',
+      ...(targetBranch ? { branch_id: targetBranch } : {}),
+    }).catch(() => null)));
 
     try {
       await sr.entities.ActivityLog.create({
         action_type: 'upload',
         user_name: user.full_name || 'Admin',
-        description: `GEDCOM import: ${createdCount} staged ancestors created, ${fams.length} families linked`,
+        description: `GEDCOM import: ${createdCount} staged ancestors, ${fams.length} families, ${relPayloads.length} relationship records`,
       });
     } catch (_) {}
 
@@ -157,7 +195,7 @@ Deno.serve(async (req) => {
         ancestors_created: createdCount,
         failed,
         families_parsed: fams.length,
-        relationships_linked: patches.size,
+        relationships_created: relPayloads.length,
       },
     });
   } catch (error) {
