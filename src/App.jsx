@@ -14,6 +14,7 @@ import WelcomeAuthPopup from '@/components/WelcomeAuthPopup';
 // build starts fast instead of pulling the whole archive into one bundle.
 const Home = lazy(() => import('@/pages/Home'));
 const Ancestors = lazy(() => import('@/pages/Ancestors'));
+const Search = lazy(() => import('@/pages/Search'));
 const AncestorProfile = lazy(() => import('@/pages/AncestorProfile'));
 const AncestorTimeline = lazy(() => import('@/pages/AncestorTimeline'));
 const MapPage = lazy(() => import('@/pages/MapPage'));
@@ -77,6 +78,7 @@ const AuthenticatedApp = () => {
         <Route element={showAuthGate ? <WelcomeAuthPopup /> : <OnboardingGate user={user} />}>
           <Route path="/" element={<Home />} />
           <Route path="/ancestors" element={<Ancestors />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/ancestor/:id" element={<AncestorProfile />} />
           <Route path="/ancestor/:id/timeline" element={<AncestorTimeline />} />
           <Route path="/map" element={<MapPage />} />

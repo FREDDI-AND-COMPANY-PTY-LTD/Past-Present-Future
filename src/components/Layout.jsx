@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2 } from 'lucide-react';
+import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2, Search } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ReportProblemDialog from '@/components/ReportProblemDialog';
 import InviteUserDialog from '@/components/InviteUserDialog';
@@ -22,6 +22,7 @@ import { useBranchAdminPendingCount } from '@/hooks/useBranchAdminPendingCount';
 
 const navItems = [
   { label: 'Home', path: '/', icon: Home },
+  { label: 'Search', path: '/search', icon: Search },
   { label: 'Ancestors', path: '/ancestors', icon: Users },
   { label: 'Map', path: '/map', icon: Map },
   { label: 'Timeline', path: '/timeline', icon: Clock },
