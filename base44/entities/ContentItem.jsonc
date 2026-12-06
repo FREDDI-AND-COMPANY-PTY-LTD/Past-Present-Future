@@ -390,6 +390,41 @@
     "scan_page": {
       "type": "number",
       "description": "The volume page this record actually sits on, resolved from scan_reference or the letter's verified page in the scanned volume. Drives the page the source viewer opens at."
+    },
+    "file_sha256": {
+      "type": "string",
+      "description": "SHA-256 checksum of the uploaded file, computed at ingest. Fixity anchor: lets the archive detect bit-rot or silent tampering of the source object itself (not just its metadata)."
+    },
+    "fixity_status": {
+      "type": "string",
+      "description": "Result of the most recent fixity check comparing the live file against its stored checksum.",
+      "enum": ["unchecked", "verified", "mismatch", "missing"],
+      "default": "unchecked"
+    },
+    "fixity_checked_date": {
+      "type": "string",
+      "description": "When the file's checksum was last computed or verified (ISO date-time)."
+    },
+    "original_file_url": {
+      "type": "string",
+      "description": "The untouched archival master. Preserved distinct from any AI-derived/enhanced version so the original source object is never overwritten (preservation copy)."
+    },
+    "is_deleted": {
+      "type": "boolean",
+      "description": "Soft-delete flag. Archive records are quarantined, not destroyed: hidden from normal views but retained, so removal is reversible and logged.",
+      "default": false
+    },
+    "deleted_date": {
+      "type": "string",
+      "description": "When this record was soft-deleted (ISO date-time)."
+    },
+    "deleted_by_id": {
+      "type": "string",
+      "description": "User ID who soft-deleted this record."
+    },
+    "deletion_reason": {
+      "type": "string",
+      "description": "Why this record was removed — recorded for the custody trail."
     }
   },
   "required": [

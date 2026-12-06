@@ -29,6 +29,8 @@ export default function ArchiveDataset() {
   const [downloadingGed, setDownloadingGed] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+  const [fixityResult, setFixityResult] = useState(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -124,6 +126,18 @@ export default function ArchiveDataset() {
     setImporting(false);
   };
 
+  const handleVerifyFixity = async () => {
+    setVerifying(true);
+    setFixityResult(null);
+    try {
+      const res = await base44.functions.invoke('verifyFixity', {});
+      setFixityResult(res.data);
+    } catch (e) {
+      setFixityResult({ error: e.message || 'Fixity check failed' });
+    }
+    setVerifying(false);
+  };
+
   const handleBackup = async () => {
     setBackingUp(true);
     setBackupResult(null);
@@ -173,6 +187,15 @@ export default function ArchiveDataset() {
               Import GEDCOM
             </label>
             <button
+              onClick={handleVerifyFixity}
+              disabled={verifying}
+              title="Verify archival integrity — re-check every file against its stored SHA-256 checksum to detect bit-rot or tampering."
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[rgba(201,145,58,0.3)] text-amber-light text-sm hover:bg-[rgba(201,145,58,0.08)] transition-colors disabled:opacity-50"
+            >
+              {verifying ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
+              Verify Integrity
+            </button>
+            <button
               onClick={handleBackup}
               disabled={backingUp || !data}
               className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#C9913A] to-[#E8C97A] text-charcoal font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50 gold-glow"
@@ -184,6 +207,28 @@ export default function ArchiveDataset() {
         </div>
 
         <DataOwnershipPanel />
+
+        {fixityResult && (
+          <div className={`aged-card rounded-xl p-4 mb-6 flex items-center gap-3 ${fixityResult.error || fixityResult.counts?.mismatch ? 'border-red-500/30' : 'border-[rgba(201,145,58,0.4)]'}`}>
+            {fixityResult.error ? (
+              <p className="text-sm text-red-400">Integrity check failed: {fixityResult.error}</p>
+            ) : (
+              <>
+                <Database size={20} className={fixityResult.counts?.mismatch ? 'text-red-400' : 'text-gold'} />
+                <div>
+                  <p className="text-sm text-parchment">
+                    {fixityResult.counts?.mismatch
+                      ? `⚠ ${fixityResult.counts.mismatch} file(s) failed integrity — changed since baseline.`
+                      : `Integrity verified — ${fixityResult.counts?.verified || 0} file(s) match their checksum.`}
+                  </p>
+                  <p className="text-xs text-parchment/40">
+                    Checked {fixityResult.counts?.checked || 0} · baselined {fixityResult.counts?.baselined || 0} · mismatch {fixityResult.counts?.mismatch || 0} · missing {fixityResult.counts?.missing || 0}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {importResult && (
           <div className={`aged-card rounded-xl p-4 mb-6 flex items-center gap-3 ${importResult.error ? 'border-red-500/30' : 'border-[rgba(201,145,58,0.4)]'}`}>
