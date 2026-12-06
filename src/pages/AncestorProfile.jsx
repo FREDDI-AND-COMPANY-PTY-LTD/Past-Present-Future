@@ -14,6 +14,7 @@ import BirthBranchLink from '@/components/BirthBranchLink';
 import CommentThread from '@/components/CommentThread';
 import AncestorBiography from '@/components/AncestorBiography';
 import AssertionRegister from '@/components/AssertionRegister';
+import RelationshipManager from '@/components/RelationshipManager';
 
 export default function AncestorProfile() {
   const { id } = useParams();
@@ -206,6 +207,9 @@ export default function AncestorProfile() {
             </div>
           </div>
         )}
+
+        {/* Relationships & marriages — full, typed, datable (multiple marriages, adoptive/step/etc.) */}
+        <RelationshipManager ancestor={ancestor} allAncestors={allAncestors} canEdit={!!currentUser} />
 
         {/* Documents */}
         {(ancestor.birth_certificate || ancestor.marriage_certificate || ancestor.passport_document) && (
