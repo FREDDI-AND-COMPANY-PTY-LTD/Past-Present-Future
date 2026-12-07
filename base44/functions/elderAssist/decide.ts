@@ -1,0 +1,212 @@
+// The Elder's decision logic — pure, no Base44 imports, so it can be unit
+// tested on its own. Given the LLM's classification plus the real, in-scope
+// records, it produces a safe "decision" the frontend acts on. This layer is
+// where the guardrails live: it never trusts an id the LLM invented, never
+// lets a non-admin reach a write tool, and turns anything it can't do into an
+// honest hand-off.
+
+// The full tool menu. `wired` marks the actions the frontend can execute today;
+// everything else is a real app capability the Elder points you to instead of
+// pretending to do. `write` marks actions that change a record (admin-gated).
+export const TOOLS = {
+  merge_ancestors:      { write: true,  wired: true,  label: 'merge two people into one' },
+  recrop_photo:         { write: true,  wired: true,  label: 're-crop a photo to show everyone' },
+  set_field:            { write: true,  wired: false, label: 'change a detail like a maiden name' },
+  set_relationship:     { write: true,  wired: false, label: 'add or change a relationship' },
+  resolve_flag:         { write: true,  wired: false, label: 'clear a flagged review item' },
+  integrate_link:       { write: true,  wired: false, label: 'accept a shared record from another branch' },
+  rotate_photo:         { write: true,  wired: false, label: 'rotate or straighten a scan' },
+  enhance_photo:        { write: true,  wired: false, label: 'restore or colourise a photo' },
+  animate_photo:        { write: true,  wired: false, label: 'animate a portrait' },
+  recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
+  write_bio:            { write: false, wired: false, label: 'draft a short biography' },
+  transcribe_document:  { write: false, wired: false, label: 'read out an old document' },
+  export_tree:          { write: false, wired: false, label: 'download the family tree' },
+  invite_branch:        { write: false, wired: false, label: 'invite someone to a branch' },
+  explain_relationship: { write: false, wired: false, label: 'explain how two people are related' },
+  tell_story:           { write: false, wired: false, label: 'tell a story about an ancestor' },
+  run_quiz:             { write: false, wired: false, label: 'run the family quiz' },
+  report_problem:       { write: false, wired: false, label: 'flag something to Jason' },
+  smalltalk:            { write: false, wired: false, label: 'chat' },
+  handoff:              { write: false, wired: false, label: 'hand off' },
+  clarify:              { write: false, wired: false, label: 'ask which one' },
+} as const;
+
+export type ToolName = keyof typeof TOOLS;
+
+// Accurate, Elder-voiced directions for capabilities that exist but aren't
+// wired to the Elder yet. Authored here (not by the LLM) so the hand-off is
+// always truthful about where a thing is actually done.
+export const WHERE: Partial<Record<ToolName, string>> = {
+  set_field:
+    "I can't change a detail like that myself yet. You can do it on the person's profile — open their record and tap Edit, then save the change.",
+  set_relationship:
+    "I can't set relationships myself yet. On the person's profile there's a Relationships panel where you can add a parent, partner or child.",
+  resolve_flag:
+    "I can't clear flags myself yet. The Review Queue is where you approve or clear a flagged item.",
+  integrate_link:
+    "I can't accept shared records myself yet. The Family Links area is where records shared from another branch are brought in.",
+  rotate_photo:
+    "I can't rotate a scan myself yet. Open the photo and use the crop/rotate editor to straighten it.",
+  enhance_photo:
+    "Photo restore and colourising isn't switched on yet — it's coming once the photo service is connected.",
+  animate_photo:
+    "Making a portrait move isn't switched on yet — it's coming once the animation service is connected.",
+  recapture_page:
+    "I can't re-take a document page myself yet. Open the document and use Re-capture page to replace just that page.",
+  write_bio:
+    "I can't draft a biography myself yet. The ancestor's profile has a Generate biography option.",
+  transcribe_document:
+    "Reading out an old document isn't wired to me yet. You can open it full-size to read it.",
+  export_tree:
+    "I can't export the tree myself yet. The Archive page has a Download GEDCOM button for the whole family tree.",
+  invite_branch:
+    "I can't send invites myself yet. Your branch settings have an Invite option.",
+  explain_relationship:
+    "I can't trace relationships for you yet — that's coming. For now the pedigree and fan charts show how people connect.",
+};
+
+export interface ElderContext {
+  candidateIds: Set<string>;        // real ancestor ids the user may act on
+  itemIds: Set<string>;             // real content item ids in view/scope
+  currentAncestorId?: string | null;
+  currentContentItemId?: string | null;
+  canWrite: boolean;                // branch admin or global admin
+}
+
+export interface Decision {
+  mode: 'proposal' | 'do' | 'reply' | 'clarify' | 'handoff';
+  tool: ToolName;
+  reply: string;                    // what the Elder says
+  confirm_message?: string;         // shown above Confirm/Cancel for proposals
+  execute?: { fn: string; args: Record<string, unknown> };
+  can_log?: boolean;                // offer "log it to Jason" via ProblemReport
+}
+
+const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() ? v.trim() : null;
+
+// The Elder's standard honest-boundary close, used whenever it can't act.
+const OFFER_LOG = " If that's not where you expected, tell me and I can flag it to Jason for you.";
+
+export function resolveDecision(llm: Record<string, unknown>, ctx: ElderContext): Decision {
+  const rawTool = str(llm.tool) as ToolName | null;
+  const tool: ToolName = rawTool && rawTool in TOOLS ? rawTool : 'handoff';
+  const spec = TOOLS[tool];
+  const llmReply = str(llm.reply);
+
+  // A write tool for someone who isn't a branch/global admin is never executed.
+  if (spec.write && !ctx.canWrite) {
+    return {
+      mode: 'handoff',
+      tool,
+      reply:
+        "That's a change only a branch admin can make, so I haven't touched anything. If you let your branch admin know, they can do it — or I can flag it for you.",
+      can_log: true,
+    };
+  }
+
+  switch (tool) {
+    case 'merge_ancestors': {
+      const keep = str(llm.keep_ancestor_id);
+      const remove = str(llm.remove_ancestor_id);
+      // Anti-hallucination: both ids must be real records the user may act on.
+      const keepOk = keep && ctx.candidateIds.has(keep);
+      const removeOk = remove && ctx.candidateIds.has(remove);
+      if (!keepOk || !removeOk || keep === remove) {
+        return {
+          mode: 'clarify',
+          tool: 'clarify',
+          reply:
+            str(llm.clarification) ||
+            "I want to be sure I've got the right two people before I merge anything. Which record should I keep, and which one is the duplicate?",
+        };
+      }
+      return {
+        mode: 'proposal',
+        tool,
+        reply: llmReply || 'I can merge those two into one person.',
+        confirm_message:
+          str(llm.confirmation_message) ||
+          'I\'ll merge these two records into one and keep the fuller record. This can be reviewed afterwards. Go ahead?',
+        execute: {
+          fn: 'mergeAncestorProfiles',
+          args: { keep_ancestor_id: keep, remove_ancestor_id: remove },
+        },
+      };
+    }
+
+    case 'recrop_photo': {
+      const cid = str(llm.content_item_id) || ctx.currentContentItemId || null;
+      // Must be a real item: the one in view, or one the LLM named that exists.
+      const cidOk = cid && (cid === ctx.currentContentItemId || ctx.itemIds.has(cid));
+      if (!cidOk) {
+        return {
+          mode: 'clarify',
+          tool: 'clarify',
+          reply:
+            str(llm.clarification) ||
+            "Which photo would you like me to re-crop? Open the one you mean and ask me again.",
+        };
+      }
+      return {
+        mode: 'do',
+        tool,
+        reply: llmReply || "I'll re-frame it so everyone's head is in the picture — one moment.",
+        execute: { fn: 'analyzeImageCrop', args: { content_item_id: cid } },
+      };
+    }
+
+    case 'tell_story':
+    case 'explain_relationship':
+    case 'smalltalk': {
+      // Harmless read/chat — the Elder answers in its own voice. For
+      // explain_relationship the LLM answers from the context it was given;
+      // if it had nothing to go on it will have said so.
+      return {
+        mode: 'reply',
+        tool,
+        reply: llmReply || "I'm here to help — what would you like to do?",
+      };
+    }
+
+    case 'report_problem': {
+      return {
+        mode: 'handoff',
+        tool,
+        reply: llmReply || "I can flag this to Jason for you with a note. Want me to send it?",
+        can_log: true,
+      };
+    }
+
+    case 'handoff': {
+      return {
+        mode: 'handoff',
+        tool,
+        reply: (str(llm.handoff_reason) || llmReply ||
+          "That's not something I can do from here.") + OFFER_LOG,
+        can_log: true,
+      };
+    }
+
+    case 'clarify': {
+      return {
+        mode: 'clarify',
+        tool,
+        reply: str(llm.clarification) || llmReply || 'Could you tell me a little more about what you need?',
+      };
+    }
+
+    default: {
+      // A known capability that isn't wired to the Elder yet: point to where it
+      // is actually done, truthfully, and offer to flag it.
+      const where = WHERE[tool];
+      return {
+        mode: 'handoff',
+        tool,
+        reply: (where || "I can't do that one from here yet.") + OFFER_LOG,
+        can_log: true,
+      };
+    }
+  }
+}

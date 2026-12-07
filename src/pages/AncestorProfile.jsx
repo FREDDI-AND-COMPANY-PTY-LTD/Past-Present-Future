@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MapPin, Calendar, Globe, Heart, Award, Flag, GitMerge, ChevronLeft, BookUser, Pencil, Clock, Home } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -15,6 +15,7 @@ import CommentThread from '@/components/CommentThread';
 import AncestorBiography from '@/components/AncestorBiography';
 import AssertionRegister from '@/components/AssertionRegister';
 import RelationshipManager from '@/components/RelationshipManager';
+import ElderAssistant from '@/components/ElderAssistant';
 
 export default function AncestorProfile() {
   const { id } = useParams();
@@ -38,8 +39,8 @@ export default function AncestorProfile() {
     if (params.get('edit') === '1') setEditOpen(true);
   }, []);
 
-  useEffect(() => {
-    Promise.all([
+  const loadData = useCallback(() => {
+    return Promise.all([
       base44.entities.Ancestor.get(id),
       base44.entities.Ancestor.list(),
       base44.entities.ContentItem.filter({}),
@@ -55,8 +56,13 @@ export default function AncestorProfile() {
         item.ancestor_ids?.includes(id) && !item.parent_content_item_id && !item.is_deleted
       );
       setContentItems(tagged);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch(() => {});
   }, [id]);
+
+  useEffect(() => {
+    setLoading(true);
+    loadData().finally(() => setLoading(false));
+  }, [loadData]);
 
 
   if (loading) {
@@ -210,6 +216,11 @@ export default function AncestorProfile() {
 
         {/* Relationships & marriages — full, typed, datable (multiple marriages, adoptive/step/etc.) */}
         <RelationshipManager ancestor={ancestor} allAncestors={allAncestors} canEdit={!!currentUser} />
+
+        {/* The Elder — plain-language assistant: merge duplicates, re-crop photos, honest hand-off */}
+        {currentUser && (
+          <ElderAssistant ancestor={ancestor} contentItems={contentItems} currentUser={currentUser} onChanged={loadData} />
+        )}
 
         {/* Documents */}
         {(ancestor.birth_certificate || ancestor.marriage_certificate || ancestor.passport_document) && (
