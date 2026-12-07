@@ -1,0 +1,80 @@
+{
+  "name": "MergeRecord",
+  "type": "object",
+  // A reversible record of an ancestor merge. Written by mergeAncestorProfiles
+  // the moment a merge happens, it captures everything needed to put the
+  // archive back exactly as it was: a full snapshot of the removed profile,
+  // the values the merge overwrote on the surviving profile, and every
+  // reference that was re-pointed from the removed profile to the kept one.
+  // unmergeAncestorProfiles replays it in reverse.
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    },
+    "delete": {
+      "$or": [
+        { "created_by_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } }
+      ]
+    }
+  },
+  "properties": {
+    "keep_ancestor_id": {
+      "type": "string",
+      "description": "The surviving profile the duplicate was merged into."
+    },
+    "removed_ancestor_id": {
+      "type": "string",
+      "description": "The original id of the profile that was merged away and deleted."
+    },
+    "removed_name": {
+      "type": "string",
+      "description": "Denormalised name of the removed profile, for display in the undo affordance and logs."
+    },
+    "removed_snapshot": {
+      "type": "object",
+      "description": "Full field snapshot of the removed Ancestor at merge time (minus system fields), used to re-create it on undo."
+    },
+    "keep_prior": {
+      "type": "object",
+      "description": "The values the surviving profile held BEFORE the merge, for every field the merge overwrote — restored on undo."
+    },
+    "repoints": {
+      "type": "array",
+      "description": "Every reference the merge moved from the removed profile to the kept one, enough to reverse each one precisely.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity": { "type": "string", "description": "Entity type, e.g. Ancestor, ContentItem, Source, Comment, ConflictFlag, FamilyLink, MigrationRoute" },
+          "id": { "type": "string", "description": "Id of the record that was changed" },
+          "field": { "type": "string", "description": "Field that was changed (for scalar/array re-points)" },
+          "kind": { "type": "string", "enum": ["scalar", "array", "conflict_flag"], "description": "How to reverse it" },
+          "added_keep": { "type": "boolean", "description": "For array re-points: whether the kept id was newly added (so undo should remove it again)" },
+          "prior": { "type": "object", "description": "For conflict_flag: the prior field values to restore" }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "reverted"],
+      "default": "active",
+      "description": "active = merge stands; reverted = it has been undone."
+    },
+    "restored_ancestor_id": {
+      "type": "string",
+      "description": "On undo, the new id of the re-created profile (differs from the original removed id)."
+    },
+    "reverted_date": {
+      "type": "string",
+      "description": "ISO timestamp the merge was undone."
+    },
+    "performed_by_id": { "type": "string", "description": "User who performed the merge." },
+    "performed_by_name": { "type": "string", "description": "Denormalised name of the user who performed the merge." }
+  },
+  "required": ["keep_ancestor_id", "removed_ancestor_id"]
+}

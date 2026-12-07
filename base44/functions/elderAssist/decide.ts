@@ -128,7 +128,7 @@ export function resolveDecision(llm: Record<string, unknown>, ctx: ElderContext)
         reply: llmReply || 'I can merge those two into one person.',
         confirm_message:
           str(llm.confirmation_message) ||
-          'I\'ll merge these two records into one and keep the fuller record. This can be reviewed afterwards. Go ahead?',
+          "I'll merge these two into one and keep the fuller record. You can undo it straight afterwards. Go ahead?",
         execute: {
           fn: 'mergeAncestorProfiles',
           args: { keep_ancestor_id: keep, remove_ancestor_id: remove },

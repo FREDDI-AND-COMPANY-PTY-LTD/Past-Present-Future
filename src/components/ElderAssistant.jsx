@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Send, Loader2, Check, X, Sparkles, Flag } from 'lucide-react';
+import { Send, Loader2, Check, X, Sparkles, Flag, Undo2 } from 'lucide-react';
 
 // The Elder — one in-app assistant with a single warm persona (the same one
 // the children meet in storytelling and the quiz). You tell it in plain words
@@ -46,7 +46,11 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
     if (payload?.error) return { ok: false, text: `I couldn't finish that — ${payload.error}. Nothing has been changed.` };
 
     if (execute.fn === 'mergeAncestorProfiles') {
-      return { ok: true, text: `Done — I've merged them into "${payload.kept_name || 'the record you kept'}". If that wasn't right, let a global admin know and it can be reviewed.`, changed: true };
+      const undo = payload?.merge_record_id ? { merge_record_id: payload.merge_record_id } : null;
+      return {
+        ok: true, changed: true, undo,
+        text: `Done — I've merged them into "${payload.kept_name || 'the record you kept'}".${undo ? ' Changed your mind? Use Undo below.' : " (Heads up: I couldn't save an undo point for this one.)"}`,
+      };
     }
     if (execute.fn === 'analyzeImageCrop') {
       if (payload?.skipped) return { ok: false, text: `I wasn't able to re-crop that one (${payload.reason}). You can adjust it by hand in the photo editor.` };
@@ -101,8 +105,19 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
     setBusy(true);
     const out = await runExecute(execute);
     setBusy(false);
-    say({ from: 'elder', text: out.text });
+    say({ from: 'elder', text: out.text, undo: out.undo || undefined });
     if (out.changed && onChanged) onChanged();
+  }
+
+  async function undoMerge(idx, mergeRecordId) {
+    setBusy(true);
+    const res = await base44.functions.invoke('unmergeAncestorProfiles', { merge_record_id: mergeRecordId }).catch((e) => ({ error: e.message }));
+    setBusy(false);
+    const payload = res?.data ?? res;
+    if (payload?.error) { say({ from: 'elder', text: `I couldn't undo that — ${payload.error}` }); return; }
+    setMessages((m) => m.map((msg, i) => (i === idx ? { ...msg, undo: { ...msg.undo, done: true } } : msg)));
+    say({ from: 'elder', text: `Undone — I've restored "${payload.restored_name || 'the profile'}", and the two are separate again.` });
+    if (onChanged) onChanged();
   }
 
   function cancelProposal(idx) {
@@ -163,6 +178,16 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
                 </button>
               </div>
             )}
+
+            {m.undo && !m.undo.done && (
+              <div className="mt-2 text-left">
+                <button onClick={() => undoMerge(i, m.undo.merge_record_id)} disabled={busy}
+                  className="inline-flex items-center gap-1 rounded-lg border border-gold/30 text-gold px-3 py-1.5 text-xs hover:bg-gold/10 disabled:opacity-50">
+                  <Undo2 className="w-3.5 h-3.5" /> Undo this merge
+                </button>
+              </div>
+            )}
+            {m.undo?.done && <p className="text-xs text-parchment/40 mt-1">Merge undone</p>}
           </div>
         ))}
         {busy && (
