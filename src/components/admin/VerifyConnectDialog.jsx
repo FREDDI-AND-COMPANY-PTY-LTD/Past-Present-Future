@@ -52,6 +52,7 @@ export default function VerifyConnectDialog({ ancestor, onClose, onVerified }) {
   const [branchId, setBranchId] = useState(ancestor?.branch_id || '');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -65,17 +66,23 @@ export default function VerifyConnectDialog({ ancestor, onClose, onVerified }) {
 
   const handleSubmit = async () => {
     setSubmitting(true);
+    setError('');
     try {
-      await base44.entities.Ancestor.update(ancestor.id, {
+      // Server-side: writes the links and promotes the ancestor with the service
+      // role, so branch admins aren't blocked by record-level permissions.
+      const res = await base44.functions.invoke('verifyConnectAncestor', {
+        ancestor_id: ancestor.id,
         father_id: father?.id || null,
         mother_id: mother?.id || null,
         partner_id: partner?.id || null,
         branch_id: branchId || null,
-        review_status: 'admin_verified',
       });
+      if (res.data?.error) throw new Error(res.data.error);
       setDone(true);
       onVerified?.(ancestor.id);
-    } catch (e) {}
+    } catch (e) {
+      setError(e?.response?.data?.error || e.message || 'The connection could not be saved.');
+    }
     setSubmitting(false);
   };
 
@@ -121,6 +128,7 @@ export default function VerifyConnectDialog({ ancestor, onClose, onVerified }) {
               />
             </div>
             <p className="text-[11px] text-parchment/40">Only ancestors already in the archive can be selected here. To add a brand-new relative, close this and use "Add Ancestor", then return to connect them.</p>
+            {error && <p className="text-xs text-red-400">{error}</p>}
             <div className="flex gap-3 pt-1">
               <button onClick={onClose} className="flex-1 px-4 py-2.5 rounded-lg border border-[rgba(245,236,215,0.15)] text-parchment/60 text-sm hover:bg-[rgba(245,236,215,0.05)] transition-colors">Cancel</button>
               <button onClick={handleSubmit} disabled={submitting}
