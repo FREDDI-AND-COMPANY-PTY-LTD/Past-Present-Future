@@ -15,6 +15,7 @@ import WelcomeAuthPopup from '@/components/WelcomeAuthPopup';
 const Home = lazy(() => import('@/pages/Home'));
 const Ancestors = lazy(() => import('@/pages/Ancestors'));
 const Search = lazy(() => import('@/pages/Search'));
+const AncestryChart = lazy(() => import('@/pages/AncestryChart'));
 const AncestorProfile = lazy(() => import('@/pages/AncestorProfile'));
 const AncestorTimeline = lazy(() => import('@/pages/AncestorTimeline'));
 const MapPage = lazy(() => import('@/pages/MapPage'));
@@ -84,6 +85,7 @@ const AuthenticatedApp = () => {
           <Route path="/map" element={<MapPage />} />
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/family-tree" element={<FamilyTree />} />
+          <Route path="/ancestry-chart" element={<AncestryChart />} />
           <Route path="/upload" element={<UploadEvent />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/branch-admin" element={<BranchAdminDashboard />} />

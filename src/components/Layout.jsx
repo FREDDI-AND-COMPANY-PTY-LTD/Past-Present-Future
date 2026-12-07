@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2, Search } from 'lucide-react';
+import { Home, Users, Map, Clock, Network, GitBranch, Upload, Shield, Menu, X, Sparkles, Database, AlertCircle, Newspaper, CheckSquare, UserPlus, Share2, Brain, Crop, ClipboardCheck, Trash2, Search, PieChart } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ReportProblemDialog from '@/components/ReportProblemDialog';
 import InviteUserDialog from '@/components/InviteUserDialog';
@@ -27,6 +27,7 @@ const navItems = [
   { label: 'Map', path: '/map', icon: Map },
   { label: 'Timeline', path: '/timeline', icon: Clock },
   { label: 'Family Tree', path: '/family-tree', icon: Network },
+  { label: 'Ancestry Chart', path: '/ancestry-chart', icon: PieChart },
   { label: 'Branches', path: '/branches', icon: GitBranch },
   { label: 'Upload Event', path: '/upload', icon: Upload },
   { label: 'Dataset', path: '/archive-dataset', icon: Database },
