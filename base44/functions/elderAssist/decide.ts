@@ -1,9 +1,11 @@
-// The Elder's decision logic — pure, no Base44 imports, so it can be unit
-// tested on its own. Given the LLM's classification plus the real, in-scope
-// records, it produces a safe "decision" the frontend acts on. This layer is
-// where the guardrails live: it never trusts an id the LLM invented, never
-// lets a non-admin reach a write tool, and turns anything it can't do into an
-// honest hand-off.
+// The Elder's decision logic — pure (only a shared field whitelist imported),
+// so it can be unit tested on its own. Given the LLM's classification plus the
+// real, in-scope records, it produces a safe "decision" the frontend acts on.
+// This layer is where the guardrails live: it never trusts an id the LLM
+// invented, never lets a non-admin reach a write tool, and turns anything it
+// can't do into an honest hand-off.
+
+import { isEditableField, fieldLabel } from '../../shared/ancestorFields.ts';
 
 // The full tool menu. `wired` marks the actions the frontend can execute today;
 // everything else is a real app capability the Elder points you to instead of
@@ -11,9 +13,9 @@
 export const TOOLS = {
   merge_ancestors:      { write: true,  wired: true,  label: 'merge two people into one' },
   recrop_photo:         { write: true,  wired: true,  label: 're-crop a photo to show everyone' },
-  set_field:            { write: true,  wired: false, label: 'change a detail like a maiden name' },
-  set_relationship:     { write: true,  wired: false, label: 'add or change a relationship' },
-  resolve_flag:         { write: true,  wired: false, label: 'clear a flagged review item' },
+  set_field:            { write: true,  wired: true,  label: 'change a detail like a maiden name' },
+  set_relationship:     { write: true,  wired: true,  label: 'add or change a relationship' },
+  resolve_flag:         { write: true,  wired: true,  label: 'clear a flagged review item' },
   integrate_link:       { write: true,  wired: false, label: 'accept a shared record from another branch' },
   rotate_photo:         { write: true,  wired: false, label: 'rotate or straighten a scan' },
   enhance_photo:        { write: true,  wired: false, label: 'restore or colourise a photo' },
@@ -69,6 +71,7 @@ export const WHERE: Partial<Record<ToolName, string>> = {
 export interface ElderContext {
   candidateIds: Set<string>;        // real ancestor ids the user may act on
   itemIds: Set<string>;             // real content item ids in view/scope
+  flagIds?: Set<string>;            // open conflict-flag ids on the person in view
   currentAncestorId?: string | null;
   currentContentItemId?: string | null;
   canWrite: boolean;                // branch admin or global admin
@@ -177,6 +180,96 @@ function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision
         reply: llmReply || "I'll re-frame it so everyone's head is in the picture — one moment.",
         execute: { fn: 'analyzeImageCrop', args: { content_item_id: cid } },
         queue: { target_type: 'content_item', target_id: cid },
+      };
+    }
+
+    case 'set_field': {
+      const aid = str(llm.target_ancestor_id) || ctx.currentAncestorId || null;
+      const field = str(llm.field);
+      let value = llm.value;
+      if (typeof value === 'string') value = value.trim();
+      if (!aid || !ctx.candidateIds.has(aid)) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || 'Whose record should I change? Open the person first.' };
+      }
+      if (!field || !isEditableField(field)) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || "I can change details like a name, maiden name, dates, places, nationality or the biography. Which one did you mean?" };
+      }
+      if (value == null || String(value).trim() === '') {
+        return { mode: 'clarify', tool: 'clarify', reply: `What should I set the ${fieldLabel(field)} to?` };
+      }
+      return {
+        mode: 'proposal',
+        tool,
+        reply: llmReply || `I can set the ${fieldLabel(field)}.`,
+        confirm_message:
+          str(llm.confirmation_message) ||
+          `Set the ${fieldLabel(field)} to "${value}"? Go ahead?`,
+        execute: { fn: 'updateAncestorField', args: { ancestor_id: aid, field, value } },
+        queue: { target_type: 'ancestor', target_id: aid },
+      };
+    }
+
+    case 'set_relationship': {
+      const subject = ctx.currentAncestorId || null;
+      const other = str(llm.other_ancestor_id);
+      const category = str(llm.relationship_category); // 'union' | 'parentage'
+      const role = str(llm.relationship_role);         // parentage: 'parent_of_subject' | 'child_of_subject'
+      if (!subject || !ctx.candidateIds.has(subject)) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || 'Open the person first, then tell me the relationship to add.' };
+      }
+      if (!other || !ctx.candidateIds.has(other) || other === subject) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || "Who's the other person? I couldn't match them to a record — tell me their name as it appears in the archive." };
+      }
+      if (category !== 'union' && category !== 'parentage') {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || 'Is this a marriage/partnership, or a parent–child link?' };
+      }
+      let relationship: Record<string, unknown>;
+      if (category === 'union') {
+        relationship = {
+          category: 'union', from_ancestor_id: subject, to_ancestor_id: other,
+          union_type: str(llm.union_type) || 'marriage', status: 'current', is_primary: true,
+        };
+      } else {
+        // parentage: from = parent, to = child
+        const parentId = role === 'child_of_subject' ? subject : other;
+        const childId = role === 'child_of_subject' ? other : subject;
+        relationship = {
+          category: 'parentage', from_ancestor_id: parentId, to_ancestor_id: childId,
+          parentage_type: str(llm.parentage_type) || 'biological', is_primary: true,
+        };
+      }
+      return {
+        mode: 'proposal',
+        tool,
+        reply: llmReply || 'I can add that relationship.',
+        confirm_message: str(llm.confirmation_message) || 'Add this relationship? Go ahead?',
+        execute: { fn: 'manageRelationship', args: { action: 'create', relationship } },
+        queue: { target_type: 'ancestor', target_id: subject },
+      };
+    }
+
+    case 'resolve_flag': {
+      const flags = ctx.flagIds && ctx.flagIds.size ? [...ctx.flagIds] : [];
+      if (flags.length === 0) {
+        return { mode: 'reply', tool: 'clarify', reply: "There are no open flags on this record for me to clear." };
+      }
+      let flagId = str(llm.flag_id);
+      if (!flagId || !ctx.flagIds!.has(flagId)) {
+        if (flags.length === 1) flagId = flags[0];           // unambiguous
+        else return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || "There's more than one flag here — which one should I clear?" };
+      }
+      const action = str(llm.flag_action) === 'resolve' ? 'resolve' : 'dismiss';
+      return {
+        mode: 'proposal',
+        tool,
+        reply: llmReply || 'I can clear that flag.',
+        confirm_message:
+          str(llm.confirmation_message) ||
+          (action === 'resolve'
+            ? "Mark this flag as resolved? This clears the flag; it doesn't change the record itself. Go ahead?"
+            : "Clear this flag as 'not an issue'? This only clears the flag, nothing on the record changes. Go ahead?"),
+        execute: { fn: 'resolveReviewItem', args: { source_entity: 'ConflictFlag', id: flagId, action } },
+        queue: { target_type: 'ancestor', target_id: ctx.currentAncestorId! },
       };
     }
 

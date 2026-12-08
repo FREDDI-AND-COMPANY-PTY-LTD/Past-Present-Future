@@ -78,6 +78,15 @@ Deno.serve(async (req) => {
       if (currentItem) itemIds.add(currentItem.id);
     }
 
+    // Open conflict flags on the person in view — what "clear this flag" can act on.
+    const flagIds = new Set<string>();
+    let flagsForPrompt: any[] = [];
+    if (currentAncestorId) {
+      const flags = await sr.entities.ConflictFlag.filter({ ancestor_id: currentAncestorId }).catch(() => []);
+      flagsForPrompt = (flags || []).filter((f: any) => f.status === 'open' || f.review_state === 'open').slice(0, 10);
+      for (const f of flagsForPrompt) flagIds.add(f.id);
+    }
+
     const roleLabel = isGlobalAdmin ? 'a global administrator'
       : branchIds.size > 0 ? 'a branch administrator'
       : 'a family member (not an administrator)';
@@ -94,11 +103,14 @@ IRON RULES — these keep you trustworthy:
 1. You may ONLY refer to the people listed under PEOPLE below, and only by their exact id. NEVER invent a person or an id. If the person you need is not in the list, choose tool "clarify" and ask which record they mean.
 2. Choose a tool ONLY if the request clearly matches it. If the request is not on the menu, choose "handoff" and briefly say so in handoff_reason — do NOT pretend you did something.
 3. For "merge_ancestors": set keep_ancestor_id to the fuller / already-verified record and remove_ancestor_id to the duplicate. In confirmation_message, name plainly which person's record survives.
-4. If anything is ambiguous (which person, which photo), choose "clarify" rather than guessing.
-5. Never promise an outcome you can't see. Be honest when something isn't yours to do.
+4. For "set_field": set target_ancestor_id (default to the person in view), "field" to one of [full_name, maiden_name, sex, birth_date, birth_place, death_date, death_place, residence_place, nationality, biography, bloodline, era], and "value" to the new value. For anything outside that list, choose "handoff".
+5. For "set_relationship": the person IN VIEW is the subject. Set other_ancestor_id to the other person (from the list), relationship_category to "union" (marriage/partnership) or "parentage" (parent–child), and for parentage set relationship_role to "parent_of_subject" (the other person is the subject's parent) or "child_of_subject" (the other person is the subject's child).
+6. For "resolve_flag": pick flag_id from the OPEN FLAGS listed below, and flag_action "dismiss" (not an issue) or "resolve" (sorted out). If none are listed, don't use this tool.
+7. If anything is ambiguous (which person, which photo, which flag), choose "clarify" rather than guessing. Never promise an outcome you can't see; be honest when something isn't yours to do.
 
 ${current ? `PERSON IN VIEW: ${personLine(current)}` : 'No specific person is open.'}
 ${currentItem ? `PHOTO/DOCUMENT IN VIEW: id=${currentItem.id} · ${currentItem.title || currentItem.content_type || 'item'}` : 'No specific photo is open.'}
+${flagsForPrompt.length ? `OPEN FLAGS on the person in view:\n${flagsForPrompt.map((f: any) => `- id=${f.id} · ${f.flag_type || 'flag'}${f.dispute_description ? `: ${String(f.dispute_description).slice(0, 100)}` : ''}`).join('\n')}` : 'No open flags on the person in view.'}
 
 PEOPLE you may act on (${listForPrompt.length} shown):
 ${listForPrompt.map(personLine).join('\n') || '(none in your scope)'}
@@ -120,6 +132,12 @@ Return JSON with your chosen tool and only the fields that apply.`;
           content_item_id: { type: 'string' },
           field: { type: 'string' },
           value: { type: 'string' },
+          relationship_category: { type: 'string', enum: ['union', 'parentage'] },
+          relationship_role: { type: 'string', enum: ['parent_of_subject', 'child_of_subject'] },
+          union_type: { type: 'string' },
+          parentage_type: { type: 'string' },
+          flag_id: { type: 'string' },
+          flag_action: { type: 'string', enum: ['dismiss', 'resolve'] },
           confirmation_message: { type: 'string' },
           reply: { type: 'string' },
           clarification: { type: 'string' },
@@ -132,6 +150,7 @@ Return JSON with your chosen tool and only the fields that apply.`;
     const decision = resolveDecision(llm as Record<string, unknown>, {
       candidateIds,
       itemIds,
+      flagIds,
       currentAncestorId,
       currentContentItemId,
       canWrite,

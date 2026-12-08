@@ -57,6 +57,9 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
       const r = payload?.reasoning ? ` ${payload.reasoning}` : '';
       return { ok: true, text: `Done — I've re-framed it to keep everyone in the picture.${r} Take a look at the thumbnail, and if it's not quite right tell me "wider" or open the photo editor to nudge it.`, changed: true };
     }
+    if (execute.fn === 'updateAncestorField') return { ok: true, text: "Done — I've saved that detail.", changed: true };
+    if (execute.fn === 'manageRelationship') return { ok: true, text: "Done — I've added that relationship.", changed: true };
+    if (execute.fn === 'resolveReviewItem') return { ok: true, text: "Done — I've cleared that flag.", changed: true };
     return { ok: true, text: 'Done.', changed: true };
   }
 
