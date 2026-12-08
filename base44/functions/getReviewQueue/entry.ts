@@ -5,7 +5,7 @@ import { requireReviewer } from '../../shared/reviewAccess.ts';
 // Non-destructive: reads only; the parallel `review_state` lifecycle decides
 // what shows, and nothing here touches the entities' legacy `status` values.
 
-const TYPES = ['duplicate', 'conflict', 'familylink', 'editrequest', 'problemreport', 'tag'];
+const TYPES = ['duplicate', 'conflict', 'familylink', 'editrequest', 'problemreport', 'tag', 'elderproposal'];
 const STATES = ['open', 'later', 'resolved', 'dismissed'];
 const ESCALATED_CATEGORIES = ['dispute_between_bloodlines', 'dispute_branch_authority', 'appeal_global_admin'];
 
@@ -45,13 +45,14 @@ export default async function (req) {
     const typeFilter = TYPES.includes(body.type) ? body.type : null;
     const stateFilter = STATES.includes(body.status) ? body.status : 'open';
 
-    const [flags, links, edits, problems, assertions, comments] = await Promise.all([
+    const [flags, links, edits, problems, assertions, comments, proposals] = await Promise.all([
       base44.asServiceRole.entities.ConflictFlag.list('-created_date', 500).catch(() => []),
       base44.asServiceRole.entities.FamilyLink.list('-created_date', 500).catch(() => []),
       base44.asServiceRole.entities.EditRequest.list('-created_date', 500).catch(() => []),
       base44.asServiceRole.entities.ProblemReport.list('-created_date', 500).catch(() => []),
       base44.asServiceRole.entities.Assertion.list('-created_date', 500).catch(() => []),
       base44.asServiceRole.entities.Comment.list('-created_date', 500).catch(() => []),
+      base44.asServiceRole.entities.ElderProposal.list('-created_date', 500).catch(() => []),
     ]);
 
     const ancestorsById = new Map((access.ancestors || []).map((a) => [a.id, a]));
@@ -73,6 +74,9 @@ export default async function (req) {
     const commentInBranch = (c) =>
       (c.entity_type === 'ContentItem' && inContent(c.entity_id)) ||
       (c.entity_type === 'Ancestor' && inAncestors(c.entity_id));
+    // A change a family member asked the Elder for belongs to the branch that
+    // owns the record it would touch.
+    const proposalInBranch = (p) => !!p.branch_id && access.adminBranchIds.has(p.branch_id);
 
     const isEscalated = (p) => p.source === 'branch_admin_request' || ESCALATED_CATEGORIES.includes(p.category);
 
@@ -281,6 +285,26 @@ export default async function (req) {
       ],
     });
 
+    const normaliseProposal = (p) => ({
+      source_entity: 'ElderProposal',
+      id: p.id,
+      type: 'elderproposal',
+      scope: proposalInBranch(p) ? 'branch' : 'global',
+      title: p.summary || p.tool || 'Change requested through the Elder',
+      subtitle: short(p.request_text || p.confirm_message, 220),
+      where: p.branch_name || p.target_label || 'Archive record',
+      confidence: null,
+      priority: 'medium',
+      created_date: p.created_date,
+      review_state: p.review_state ||
+        (p.status === 'approved' ? 'resolved' : p.status === 'rejected' ? 'dismissed' : 'open'),
+      compare: [
+        row('Requested by', p.requested_by_name, ''),
+        row('Change', p.summary || p.tool, ''),
+        row('Record', p.target_label, ''),
+      ],
+    });
+
     // ── Scoped sets, then normalise ──
     const scoped = [
       ...select(flags || [], flagInBranch).map(normaliseFlag),
@@ -289,6 +313,7 @@ export default async function (req) {
       ...select(problems || [], problemInBranch, isEscalated).map(normaliseProblem),
       ...select((assertions || []).filter(assertionInDispute), assertionInBranch).map(normaliseAssertion),
       ...select((comments || []).filter((c) => (c.tagged_user_ids || []).includes(access.user.id)), commentInBranch).map(normaliseComment),
+      ...select(proposals || [], proposalInBranch).map(normaliseProposal),
     ];
 
     const by_type = {};

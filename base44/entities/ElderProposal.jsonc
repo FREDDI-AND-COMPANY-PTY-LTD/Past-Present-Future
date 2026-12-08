@@ -1,0 +1,158 @@
+{
+  "name": "ElderProposal",
+  "type": "object",
+  "properties": {
+    "tool": {
+      "type": "string",
+      "description": "The Elder action that was requested (e.g. merge_ancestors, recrop_photo)"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Plain one-line description of the change, e.g. 'merge two people into one \u2014 Maria Rossi'"
+    },
+    "fn": {
+      "type": "string",
+      "description": "The already-authorised endpoint that performs this change when the branch admin approves (e.g. mergeAncestorProfiles)"
+    },
+    "args": {
+      "type": "object",
+      "description": "The exact arguments to pass to that endpoint on approval",
+      "properties": {}
+    },
+    "target_type": {
+      "type": "string",
+      "enum": [
+        "ancestor",
+        "content_item",
+        "other"
+      ],
+      "default": "other",
+      "description": "Kind of record the change would touch"
+    },
+    "target_id": {
+      "type": "string",
+      "description": "ID of the record the change would touch"
+    },
+    "target_label": {
+      "type": "string",
+      "description": "Display name or title of that record at the time of the request"
+    },
+    "request_text": {
+      "type": "string",
+      "description": "What the family member actually asked the Elder, in their own words"
+    },
+    "confirm_message": {
+      "type": "string",
+      "description": "The Elder's plain description of what would change"
+    },
+    "requested_by_id": {
+      "type": "string",
+      "description": "User ID of the family member who asked for the change"
+    },
+    "requested_by_name": {
+      "type": "string",
+      "description": "Display name of the family member who asked for the change"
+    },
+    "branch_id": {
+      "type": "string",
+      "description": "Branch whose admin reviews this request"
+    },
+    "branch_name": {
+      "type": "string",
+      "description": "Denormalised branch name at the time of the request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "pending",
+      "description": "pending = awaiting branch-admin approval; approved = the change was run through its endpoint; rejected = discarded without touching the record"
+    },
+    "result_note": {
+      "type": "string",
+      "description": "Outcome note recorded when the request was approved or rejected"
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "later",
+        "resolved",
+        "dismissed"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "open",
+      "description": "Shared review lifecycle used by the Review page"
+    },
+    "review_note": {
+      "type": "string",
+      "description": "Review note recorded against the shared review lifecycle"
+    },
+    "reviewed_by_id": {
+      "type": "string",
+      "description": "User ID of the branch admin who handled this request"
+    },
+    "reviewed_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this request was handled"
+    }
+  },
+  "required": [
+    "tool",
+    "summary",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {},
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

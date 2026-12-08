@@ -6,7 +6,7 @@ import { requireReviewer } from '../../shared/reviewAccess.ts';
 // job, then records the outcome on the new parallel review_state fields.
 // The entities' legacy `status` values keep their existing meaning.
 
-const ENTITY_NAMES = ['ConflictFlag', 'FamilyLink', 'EditRequest', 'ProblemReport', 'Assertion', 'Comment'];
+const ENTITY_NAMES = ['ConflictFlag', 'FamilyLink', 'EditRequest', 'ProblemReport', 'Assertion', 'Comment', 'ElderProposal'];
 const ACTIONS = ['resolve', 'dismiss', 'later', 'reopen'];
 
 const inCallerScope = (sourceEntity, record, access) => {
@@ -31,6 +31,8 @@ const inCallerScope = (sourceEntity, record, access) => {
       return (record.tagged_user_ids || []).includes(access.user.id) ||
         (record.entity_type === 'ContentItem' && inContent(record.entity_id)) ||
         (record.entity_type === 'Ancestor' && inAncestors(record.entity_id));
+    case 'ElderProposal':
+      return !!record.branch_id && access.adminBranchIds.has(record.branch_id);
     default:
       return false;
   }
@@ -81,6 +83,11 @@ export default async function (req) {
           (record.flag_type === 'duplicate_upload' || record.flag_type === 'duplicate_ancestor')) {
         patch.status = 'dismissed';
         patch.dispute_description = `Not a match — reviewed and dismissed by ${user.full_name || user.email || 'an admin'}. ${record.dispute_description || ''}`.trim();
+      }
+      // Rejecting an Elder request discards it — the record is never touched.
+      if (source_entity === 'ElderProposal') {
+        patch.status = 'rejected';
+        patch.result_note = note || `Rejected by ${user.full_name || user.email || 'an admin'} — the record was not changed.`;
       }
       await base44.asServiceRole.entities[source_entity].update(id, patch);
       return Response.json({ success: true, source_entity, id, action, review_state: 'dismissed' });
@@ -164,6 +171,31 @@ export default async function (req) {
       const acknowledged = [...new Set([...(record.acknowledged_by || []), user.id])];
       await base44.asServiceRole.entities.Comment.update(id, { acknowledged_by: acknowledged });
       detail = { cleared: true };
+    } else if (source_entity === 'ElderProposal') {
+      if (record.status !== 'pending') {
+        return Response.json({ error: 'This request has already been handled' }, { status: 400 });
+      }
+      if (!record.fn) {
+        return Response.json({ error: 'This request has no automatic action — apply it on the record itself' }, { status: 400 });
+      }
+      // Approving runs the same gated endpoint the Elder would have used, so the
+      // change goes through exactly the same authorisation as an admin action.
+      let res: any = null;
+      try {
+        res = await base44.functions.invoke(record.fn, record.args || {});
+      } catch (e) {
+        // Leave the request pending so the admin can retry or handle it by hand.
+        return Response.json({ error: (e as Error).message || 'The change could not be applied' }, { status: 400 });
+      }
+      const payload = res?.data ?? res ?? null;
+      if (payload?.error) {
+        return Response.json({ error: payload.error }, { status: 400 });
+      }
+      await base44.asServiceRole.entities.ElderProposal.update(id, {
+        status: 'approved',
+        result_note: note || `Approved and run by ${user.full_name || user.email || 'an admin'}.`,
+      });
+      detail = { applied: true, result: payload };
     }
 
     await base44.asServiceRole.entities[source_entity].update(id, { review_state: 'resolved', ...reviewFields });

@@ -1,4 +1,4 @@
-import { Copy, AlertTriangle, Heart, Edit3, LifeBuoy, Tag } from 'lucide-react';
+import { Copy, AlertTriangle, Heart, Edit3, LifeBuoy, Tag, Sparkles } from 'lucide-react';
 
 export const REVIEW_TYPES = [
   { key: 'all', label: 'All' },
@@ -8,6 +8,7 @@ export const REVIEW_TYPES = [
   { key: 'editrequest', label: 'Edit requests', icon: Edit3 },
   { key: 'problemreport', label: 'Problem reports', icon: LifeBuoy },
   { key: 'tag', label: 'Tagged queries', icon: Tag },
+  { key: 'elderproposal', label: 'Elder requests', icon: Sparkles },
 ];
 
 export const STATE_TABS = [
@@ -30,6 +31,7 @@ const TYPE_META = {
   editrequest: { label: 'Edit request', primary: 'Approve edit', icon: Edit3 },
   problemreport: { label: 'Problem report', primary: 'Mark fixed', icon: LifeBuoy },
   tag: { label: 'Tagged query', primary: 'Reply & clear', icon: Tag },
+  elderproposal: { label: 'Elder request', primary: 'Approve change', icon: Sparkles },
 };
 
 export const typeMeta = (type) => TYPE_META[type] || TYPE_META.conflict;

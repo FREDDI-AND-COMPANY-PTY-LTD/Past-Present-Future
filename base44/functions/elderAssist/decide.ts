@@ -75,11 +75,12 @@ export interface ElderContext {
 }
 
 export interface Decision {
-  mode: 'proposal' | 'do' | 'reply' | 'clarify' | 'handoff';
+  mode: 'proposal' | 'do' | 'queued' | 'reply' | 'clarify' | 'handoff';
   tool: ToolName;
   reply: string;                    // what the Elder says
   confirm_message?: string;         // shown above Confirm/Cancel for proposals
   execute?: { fn: string; args: Record<string, unknown> };
+  queue?: { target_type: 'ancestor' | 'content_item'; target_id: string }; // record a non-admin's request is filed against
   can_log?: boolean;                // offer "log it to Jason" via ProblemReport
 }
 
@@ -90,21 +91,41 @@ const str = (v: unknown): string | null =>
 const OFFER_LOG = " If that's not where you expected, tell me and I can flag it to Jason for you.";
 
 export function resolveDecision(llm: Record<string, unknown>, ctx: ElderContext): Decision {
-  const rawTool = str(llm.tool) as ToolName | null;
-  const tool: ToolName = rawTool && rawTool in TOOLS ? rawTool : 'handoff';
-  const spec = TOOLS[tool];
-  const llmReply = str(llm.reply);
+  const decision = evaluateTool(llm, ctx);
+  const spec = TOOLS[decision.tool];
 
   // A write tool for someone who isn't a branch/global admin is never executed.
+  // When it has a gated endpoint behind it, the request is captured as a pending
+  // proposal for that branch's review queue instead: the branch admin approves
+  // it there, and only then is the same endpoint run. Nothing is touched now.
   if (spec.write && !ctx.canWrite) {
+    if (decision.execute && decision.queue) {
+      return {
+        mode: 'queued',
+        tool: decision.tool,
+        reply:
+          "That changes a record, so it isn't mine to make — I've passed it to your branch admin to approve. Nothing has been changed yet.",
+        confirm_message: decision.confirm_message,
+        execute: decision.execute,
+        queue: decision.queue,
+      };
+    }
     return {
       mode: 'handoff',
-      tool,
+      tool: decision.tool,
       reply:
         "That's a change only a branch admin can make, so I haven't touched anything. If you let your branch admin know, they can do it — or I can flag it for you.",
       can_log: true,
     };
   }
+
+  return decision;
+}
+
+function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision {
+  const rawTool = str(llm.tool) as ToolName | null;
+  const tool: ToolName = rawTool && rawTool in TOOLS ? rawTool : 'handoff';
+  const llmReply = str(llm.reply);
 
   switch (tool) {
     case 'merge_ancestors': {
@@ -133,6 +154,7 @@ export function resolveDecision(llm: Record<string, unknown>, ctx: ElderContext)
           fn: 'mergeAncestorProfiles',
           args: { keep_ancestor_id: keep, remove_ancestor_id: remove },
         },
+        queue: { target_type: 'ancestor', target_id: keep },
       };
     }
 
@@ -154,6 +176,7 @@ export function resolveDecision(llm: Record<string, unknown>, ctx: ElderContext)
         tool,
         reply: llmReply || "I'll re-frame it so everyone's head is in the picture — one moment.",
         execute: { fn: 'analyzeImageCrop', args: { content_item_id: cid } },
+        queue: { target_type: 'content_item', target_id: cid },
       };
     }
 

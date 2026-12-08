@@ -58,7 +58,12 @@ Deno.serve(async (req) => {
     // allowed to name. Branch admins see their own branch; a global admin sees
     // all. Capped to keep the prompt bounded.
     const all = await sr.entities.Ancestor.list('-created_date', 500).catch(() => []);
-    const scoped = (all || []).filter((a: any) => isGlobalAdmin || ownedAncestorIds.has(a.id));
+    // A branch admin may only act within their branch; anyone else can point the
+    // Elder at any person in the archive, because their request is only ever
+    // queued for a branch admin to approve — never executed.
+    const scoped = (all || []).filter((a: any) =>
+      isGlobalAdmin || ownedAncestorIds.has(a.id) || branchIds.size === 0
+    );
     const candidateIds = new Set<string>(scoped.map((a: any) => a.id));
 
     // Prefer the person in view + their likely duplicates at the top of the list.
@@ -131,6 +136,40 @@ Return JSON with your chosen tool and only the fields that apply.`;
       currentContentItemId,
       canWrite,
     });
+
+    // A non-admin's change request is captured as a pending proposal in the
+    // branch's review queue. The branch admin approves it there, and only then
+    // is the same gated endpoint run — the record is untouched until then.
+    if (decision.mode === 'queued' && decision.queue) {
+      const target: any = decision.queue.target_type === 'ancestor'
+        ? (all || []).find((a: any) => a.id === decision.queue!.target_id)
+        : await sr.entities.ContentItem.get(decision.queue.target_id).catch(() => null);
+      const branchId = target?.branch_id || null;
+      const branch = branchId ? await sr.entities.Branch.get(branchId).catch(() => null) : null;
+      const targetLabel = decision.queue.target_type === 'ancestor'
+        ? (target?.full_name || '')
+        : (target?.title || '');
+
+      const proposal = await sr.entities.ElderProposal.create({
+        tool: decision.tool,
+        summary: `${TOOLS[decision.tool]?.label || decision.tool}${targetLabel ? ` — ${targetLabel}` : ''}`,
+        fn: decision.execute?.fn || null,
+        args: decision.execute?.args || {},
+        target_type: decision.queue.target_type,
+        target_id: decision.queue.target_id,
+        target_label: targetLabel,
+        request_text: message,
+        confirm_message: decision.confirm_message || null,
+        requested_by_id: user.id,
+        requested_by_name: user.full_name || user.email || 'A family member',
+        branch_id: branchId,
+        branch_name: branch?.name || null,
+        status: 'pending',
+        review_state: 'open',
+      }).catch(() => null);
+
+      return Response.json({ decision: { ...decision, proposal_id: proposal?.id || null } });
+    }
 
     return Response.json({ decision });
   } catch (error) {
