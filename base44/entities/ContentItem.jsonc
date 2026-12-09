@@ -425,6 +425,18 @@
     "deletion_reason": {
       "type": "string",
       "description": "Why this record was removed — recorded for the custody trail."
+    },
+    "enhanced_from_id": {
+      "type": "string",
+      "description": "If this is an AI-enhanced derivative, the id of the original ContentItem it was made from. The original is always preserved (non-destructive)."
+    },
+    "enhancement_type": {
+      "type": "string",
+      "description": "The enhancement applied, e.g. 'restore', 'colourise', 'restore+colourise'."
+    },
+    "enhancement_provider": {
+      "type": "string",
+      "description": "The service that produced the enhancement, e.g. 'replicate:microsoft/bringing-old-photos-back-to-life'. Recorded for provenance."
     }
   },
   "required": [

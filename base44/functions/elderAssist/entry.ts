@@ -106,6 +106,7 @@ IRON RULES — these keep you trustworthy:
 4. For "set_field": set target_ancestor_id (default to the person in view), "field" to one of [full_name, maiden_name, sex, birth_date, birth_place, death_date, death_place, residence_place, nationality, biography, bloodline, era], and "value" to the new value. For anything outside that list, choose "handoff".
 5. For "set_relationship": the person IN VIEW is the subject. Set other_ancestor_id to the other person (from the list), relationship_category to "union" (marriage/partnership) or "parentage" (parent–child), and for parentage set relationship_role to "parent_of_subject" (the other person is the subject's parent) or "child_of_subject" (the other person is the subject's child).
 6. For "resolve_flag": pick flag_id from the OPEN FLAGS listed below, and flag_action "dismiss" (not an issue) or "resolve" (sorted out). If none are listed, don't use this tool.
+6b. For "enhance_photo" (restore / colourise an old photo): set content_item_id to the photo in view and enhance_operation to "restore", "colourise", or "both" (default "both").
 7. If anything is ambiguous (which person, which photo, which flag), choose "clarify" rather than guessing. Never promise an outcome you can't see; be honest when something isn't yours to do.
 
 ${current ? `PERSON IN VIEW: ${personLine(current)}` : 'No specific person is open.'}
@@ -138,6 +139,7 @@ Return JSON with your chosen tool and only the fields that apply.`;
           parentage_type: { type: 'string' },
           flag_id: { type: 'string' },
           flag_action: { type: 'string', enum: ['dismiss', 'resolve'] },
+          enhance_operation: { type: 'string', enum: ['restore', 'colourise', 'both'] },
           confirmation_message: { type: 'string' },
           reply: { type: 'string' },
           clarification: { type: 'string' },

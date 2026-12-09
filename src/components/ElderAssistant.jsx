@@ -57,6 +57,12 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
       const r = payload?.reasoning ? ` ${payload.reasoning}` : '';
       return { ok: true, text: `Done — I've re-framed it to keep everyone in the picture.${r} Take a look at the thumbnail, and if it's not quite right tell me "wider" or open the photo editor to nudge it.`, changed: true };
     }
+    if (execute.fn === 'enhancePhoto') {
+      if (payload?.pending) return { ok: false, text: payload.message || "It's still processing — try again on this photo in a minute." };
+      const t = payload?.enhancement_type;
+      const what = t === 'restore' ? 'restored' : t === 'colourise' ? 'colourised' : 'restored and colourised';
+      return { ok: true, changed: true, text: `Done — I've made a ${what} copy and added it to the archive next to the original, which is untouched. Have a look, and keep it or delete it if you'd rather.` };
+    }
     if (execute.fn === 'updateAncestorField') return { ok: true, text: "Done — I've saved that detail.", changed: true };
     if (execute.fn === 'manageRelationship') return { ok: true, text: "Done — I've added that relationship.", changed: true };
     if (execute.fn === 'resolveReviewItem') return { ok: true, text: "Done — I've cleared that flag.", changed: true };

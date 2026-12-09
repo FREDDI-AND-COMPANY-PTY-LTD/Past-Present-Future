@@ -18,7 +18,7 @@ export const TOOLS = {
   resolve_flag:         { write: true,  wired: true,  label: 'clear a flagged review item' },
   integrate_link:       { write: true,  wired: false, label: 'accept a shared record from another branch' },
   rotate_photo:         { write: true,  wired: false, label: 'rotate or straighten a scan' },
-  enhance_photo:        { write: true,  wired: false, label: 'restore or colourise a photo' },
+  enhance_photo:        { write: true,  wired: true,  label: 'restore or colourise a photo' },
   animate_photo:        { write: true,  wired: false, label: 'animate a portrait' },
   recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
   write_bio:            { write: false, wired: false, label: 'draft a short biography' },
@@ -50,8 +50,6 @@ export const WHERE: Partial<Record<ToolName, string>> = {
     "I can't accept shared records myself yet. The Family Links area is where records shared from another branch are brought in.",
   rotate_photo:
     "I can't rotate a scan myself yet. Open the photo and use the crop/rotate editor to straighten it.",
-  enhance_photo:
-    "Photo restore and colourising isn't switched on yet — it's coming once the photo service is connected.",
   animate_photo:
     "Making a portrait move isn't switched on yet — it's coming once the animation service is connected.",
   recapture_page:
@@ -179,6 +177,26 @@ function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision
         tool,
         reply: llmReply || "I'll re-frame it so everyone's head is in the picture — one moment.",
         execute: { fn: 'analyzeImageCrop', args: { content_item_id: cid } },
+        queue: { target_type: 'content_item', target_id: cid },
+      };
+    }
+
+    case 'enhance_photo': {
+      const cid = str(llm.content_item_id) || ctx.currentContentItemId || null;
+      const cidOk = cid && (cid === ctx.currentContentItemId || ctx.itemIds.has(cid));
+      if (!cidOk) {
+        return {
+          mode: 'clarify',
+          tool: 'clarify',
+          reply: str(llm.clarification) || 'Which photo should I restore? Open the one you mean and ask me again.',
+        };
+      }
+      const op = str(llm.enhance_operation) || 'both';
+      return {
+        mode: 'do',
+        tool,
+        reply: llmReply || "I'll make a restored, colourised copy — this can take a minute. Your original stays exactly as it is.",
+        execute: { fn: 'enhancePhoto', args: { content_item_id: cid, operation: op } },
         queue: { target_type: 'content_item', target_id: cid },
       };
     }
