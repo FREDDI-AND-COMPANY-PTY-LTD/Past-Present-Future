@@ -158,6 +158,28 @@ Return JSON with your chosen tool and only the fields that apply.`;
       canWrite,
     });
 
+    // For storytelling and relationship explanations the Elder actually writes the
+    // answer here, from the record — a focused second pass so the reply is a real
+    // story/explanation rather than the classifier's one-liner. Read-only.
+    if ((decision.tool === 'tell_story' || decision.tool === 'explain_relationship') && current) {
+      const byId = new Map(scoped.map((a: any) => [a.id, a]));
+      const nameOf = (id?: string) => (id && byId.get(id)?.full_name) || null;
+      const kids = scoped.filter((a: any) => a.mother_id === current.id || a.father_id === current.id).map((a: any) => a.full_name).filter(Boolean);
+      const family = [
+        nameOf(current.mother_id) && `mother ${nameOf(current.mother_id)}`,
+        nameOf(current.father_id) && `father ${nameOf(current.father_id)}`,
+        nameOf(current.partner_id) && `partner ${nameOf(current.partner_id)}`,
+        kids.length ? `children ${kids.join(', ')}` : null,
+      ].filter(Boolean).join('; ');
+      const facts = personLine(current) + (family ? `\nFamily: ${family}` : '');
+      const genPrompt = decision.tool === 'tell_story'
+        ? `You are "the Elder", a warm family storyteller speaking to a family member (sometimes a child). In 120–180 words, tell a gentle, true-to-the-record short story about this person. Use ONLY the facts given — do not invent events, dates or places. If little is known, say so kindly and tell what the few facts suggest about their life and times. Warm, simple language.\n\nFACTS:\n${facts}`
+        : `You are "the Elder". In 2–4 plain sentences, explain how this person connects to their family, using ONLY the facts given. Do not invent relationships. If the person asked about someone not in the facts, say you can only see the immediate family recorded here.\n\nFACTS:\n${facts}\n\nTHEY ASKED: "${message}"`;
+      const gen = await sr.integrations.Core.InvokeLLM({ prompt: genPrompt }).catch(() => null);
+      const text = typeof gen === 'string' ? gen : (gen && (gen.text || gen.output)) || null;
+      if (text) decision.reply = text;
+    }
+
     // A non-admin's change request is captured as a pending proposal in the
     // branch's review queue. The branch admin approves it there, and only then
     // is the same gated endpoint run — the record is untouched until then.

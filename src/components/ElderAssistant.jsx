@@ -67,6 +67,7 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
       if (payload?.pending) return { ok: false, text: payload.message || "It's still rendering — check this photo again in a minute." };
       return { ok: true, changed: true, text: "Done — I've made a gentle moving version and saved it next to the original, which is untouched. Have a look, and keep it or delete it if you'd rather." };
     }
+    if (execute.fn === 'generateAncestorBiography') return { ok: true, text: "Done — I've drafted a short life story and added it to the profile. Have a read, and change anything that's not right.", changed: true };
     if (execute.fn === 'updateAncestorField') return { ok: true, text: "Done — I've saved that detail.", changed: true };
     if (execute.fn === 'manageRelationship') return { ok: true, text: "Done — I've added that relationship.", changed: true };
     if (execute.fn === 'resolveReviewItem') return { ok: true, text: "Done — I've cleared that flag.", changed: true };

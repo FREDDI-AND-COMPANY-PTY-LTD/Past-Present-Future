@@ -21,12 +21,12 @@ export const TOOLS = {
   enhance_photo:        { write: true,  wired: true,  label: 'restore or colourise a photo' },
   animate_photo:        { write: true,  wired: true,  label: 'make a portrait gently move' },
   recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
-  write_bio:            { write: false, wired: false, label: 'draft a short biography' },
+  write_bio:            { write: false, wired: true,  label: 'draft a short biography' },
   transcribe_document:  { write: false, wired: false, label: 'read out an old document' },
   export_tree:          { write: false, wired: false, label: 'download the family tree' },
   invite_branch:        { write: false, wired: false, label: 'invite someone to a branch' },
-  explain_relationship: { write: false, wired: false, label: 'explain how two people are related' },
-  tell_story:           { write: false, wired: false, label: 'tell a story about an ancestor' },
+  explain_relationship: { write: false, wired: true,  label: 'explain how two people are related' },
+  tell_story:           { write: false, wired: true,  label: 'tell a story about an ancestor' },
   run_quiz:             { write: false, wired: false, label: 'run the family quiz' },
   report_problem:       { write: false, wired: false, label: 'flag something to Jason' },
   smalltalk:            { write: false, wired: false, label: 'chat' },
@@ -305,6 +305,19 @@ function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision
             : "Clear this flag as 'not an issue'? This only clears the flag, nothing on the record changes. Go ahead?"),
         execute: { fn: 'resolveReviewItem', args: { source_entity: 'ConflictFlag', id: flagId, action } },
         queue: { target_type: 'ancestor', target_id: ctx.currentAncestorId! },
+      };
+    }
+
+    case 'write_bio': {
+      const aid = str(llm.target_ancestor_id) || ctx.currentAncestorId || null;
+      if (!aid || !ctx.candidateIds.has(aid)) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || 'Whose life story should I draft? Open the person first.' };
+      }
+      return {
+        mode: 'do',
+        tool,
+        reply: llmReply || "I'll draft a short life story from what we have — one moment.",
+        execute: { fn: 'generateAncestorBiography', args: { ancestor_id: aid } },
       };
     }
 
