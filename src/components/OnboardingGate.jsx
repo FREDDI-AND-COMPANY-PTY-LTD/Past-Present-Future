@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import OnboardingPage from '@/pages/OnboardingPage';
+import ElderOnboarding from '@/components/ElderOnboarding';
 
 export default function OnboardingGate({ user, children }) {
   const [status, setStatus] = useState('checking'); // checking | onboard | ok
@@ -31,7 +31,7 @@ export default function OnboardingGate({ user, children }) {
   }
 
   if (user && status === 'onboard') {
-    return <OnboardingPage user={user} onCompleted={() => setStatus('ok')} />;
+    return <ElderOnboarding user={user} onCompleted={() => setStatus('ok')} />;
   }
 
   // When used as a layout route element there are no children — render the matched child route.
