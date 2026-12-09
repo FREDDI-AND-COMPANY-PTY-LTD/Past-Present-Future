@@ -23,7 +23,7 @@ export const TOOLS = {
   recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
   review_queue:         { write: false, wired: false, label: 'see or approve items waiting in the review queue' },
   write_bio:            { write: false, wired: true,  label: 'draft a short biography' },
-  transcribe_document:  { write: false, wired: false, label: 'read out an old document' },
+  transcribe_document:  { write: false, wired: true,  label: 'read out an old document' },
   export_tree:          { write: false, wired: false, label: 'download the family tree' },
   invite_branch:        { write: false, wired: false, label: 'invite someone to a branch' },
   explain_relationship: { write: false, wired: true,  label: 'explain how two people are related' },
@@ -49,8 +49,6 @@ export const WHERE: Partial<Record<ToolName, string>> = {
     "To straighten or rotate a scan, open the photo and use the crop/rotate editor.",
   recapture_page:
     "To replace one page of a document, open it and use Re-capture page — it swaps just that page and keeps the rest.",
-  transcribe_document:
-    "To read an old document, open it full-size for now — reading it back to you isn't something I can do yet.",
   export_tree:
     "To save the whole family tree as a file, go to the Archive page and tap Download GEDCOM.",
   invite_branch:
@@ -301,6 +299,16 @@ function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision
         execute: { fn: 'resolveReviewItem', args: { source_entity: 'ConflictFlag', id: flagId, action } },
         queue: { target_type: 'ancestor', target_id: ctx.currentAncestorId! },
       };
+    }
+
+    case 'transcribe_document': {
+      const cid = str(llm.content_item_id) || ctx.currentContentItemId || null;
+      const cidOk = cid && (cid === ctx.currentContentItemId || ctx.itemIds.has(cid));
+      if (!cidOk) {
+        return { mode: 'clarify', tool: 'clarify', reply: str(llm.clarification) || 'Which document should I read? Open it and ask me again.' };
+      }
+      // Read-only; the transcription itself is produced in entry.ts (vision pass).
+      return { mode: 'reply', tool, reply: llmReply || 'Let me take a look at that…' };
     }
 
     case 'write_bio': {

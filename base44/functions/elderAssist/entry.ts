@@ -180,6 +180,17 @@ Return JSON with your chosen tool and only the fields that apply.`;
       if (text) decision.reply = text;
     }
 
+    // Transcribe / summarise a scanned document — a vision read over the image
+    // in view. Read-only; invents nothing.
+    if (decision.tool === 'transcribe_document' && currentItem?.file_url) {
+      const gen = await sr.integrations.Core.InvokeLLM({
+        prompt: 'You are "the Elder". Read this old document image and give its text as faithfully as you can, then a one-line plain-language summary. Transcribe only what is legible; where words are unclear write [unclear]. Do not invent or guess content that is not visible.',
+        file_urls: [currentItem.file_url],
+      }).catch(() => null);
+      const text = typeof gen === 'string' ? gen : (gen && (gen.text || gen.output)) || null;
+      decision.reply = text || "I couldn't make out that document clearly enough to read it back. Opening it full-size may help.";
+    }
+
     // A non-admin's change request is captured as a pending proposal in the
     // branch's review queue. The branch admin approves it there, and only then
     // is the same gated endpoint run — the record is untouched until then.
