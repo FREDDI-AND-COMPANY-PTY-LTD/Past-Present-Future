@@ -19,7 +19,7 @@ export const TOOLS = {
   integrate_link:       { write: true,  wired: false, label: 'accept a shared record from another branch' },
   rotate_photo:         { write: true,  wired: false, label: 'rotate or straighten a scan' },
   enhance_photo:        { write: true,  wired: true,  label: 'restore or colourise a photo' },
-  animate_photo:        { write: true,  wired: false, label: 'animate a portrait' },
+  animate_photo:        { write: true,  wired: true,  label: 'make a portrait gently move' },
   recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
   write_bio:            { write: false, wired: false, label: 'draft a short biography' },
   transcribe_document:  { write: false, wired: false, label: 'read out an old document' },
@@ -50,8 +50,6 @@ export const WHERE: Partial<Record<ToolName, string>> = {
     "I can't accept shared records myself yet. The Family Links area is where records shared from another branch are brought in.",
   rotate_photo:
     "I can't rotate a scan myself yet. Open the photo and use the crop/rotate editor to straighten it.",
-  animate_photo:
-    "Making a portrait move isn't switched on yet — it's coming once the animation service is connected.",
   recapture_page:
     "I can't re-take a document page myself yet. Open the document and use Re-capture page to replace just that page.",
   write_bio:
@@ -197,6 +195,25 @@ function evaluateTool(llm: Record<string, unknown>, ctx: ElderContext): Decision
         tool,
         reply: llmReply || "I'll make a restored, colourised copy — this can take a minute. Your original stays exactly as it is.",
         execute: { fn: 'enhancePhoto', args: { content_item_id: cid, operation: op } },
+        queue: { target_type: 'content_item', target_id: cid },
+      };
+    }
+
+    case 'animate_photo': {
+      const cid = str(llm.content_item_id) || ctx.currentContentItemId || null;
+      const cidOk = cid && (cid === ctx.currentContentItemId || ctx.itemIds.has(cid));
+      if (!cidOk) {
+        return {
+          mode: 'clarify',
+          tool: 'clarify',
+          reply: str(llm.clarification) || 'Which photo should I bring to life? Open the one you mean and ask me again.',
+        };
+      }
+      return {
+        mode: 'do',
+        tool,
+        reply: llmReply || "I'll make a gentle moving version — this takes a minute. The original photo stays exactly as it is.",
+        execute: { fn: 'animatePhoto', args: { content_item_id: cid } },
         queue: { target_type: 'content_item', target_id: cid },
       };
     }

@@ -63,6 +63,10 @@ export default function ElderAssistant({ ancestor = null, contentItems = [], cur
       const what = t === 'restore' ? 'restored' : t === 'colourise' ? 'colourised' : 'restored and colourised';
       return { ok: true, changed: true, text: `Done — I've made a ${what} copy and added it to the archive next to the original, which is untouched. Have a look, and keep it or delete it if you'd rather.` };
     }
+    if (execute.fn === 'animatePhoto') {
+      if (payload?.pending) return { ok: false, text: payload.message || "It's still rendering — check this photo again in a minute." };
+      return { ok: true, changed: true, text: "Done — I've made a gentle moving version and saved it next to the original, which is untouched. Have a look, and keep it or delete it if you'd rather." };
+    }
     if (execute.fn === 'updateAncestorField') return { ok: true, text: "Done — I've saved that detail.", changed: true };
     if (execute.fn === 'manageRelationship') return { ok: true, text: "Done — I've added that relationship.", changed: true };
     if (execute.fn === 'resolveReviewItem') return { ok: true, text: "Done — I've cleared that flag.", changed: true };
