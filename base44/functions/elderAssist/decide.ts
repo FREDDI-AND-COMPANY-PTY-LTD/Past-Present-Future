@@ -21,6 +21,7 @@ export const TOOLS = {
   enhance_photo:        { write: true,  wired: true,  label: 'restore or colourise a photo' },
   animate_photo:        { write: true,  wired: true,  label: 'make a portrait gently move' },
   recapture_page:       { write: true,  wired: false, label: 're-take a page of a document' },
+  review_queue:         { write: false, wired: false, label: 'see or approve items waiting in the review queue' },
   write_bio:            { write: false, wired: true,  label: 'draft a short biography' },
   transcribe_document:  { write: false, wired: false, label: 'read out an old document' },
   export_tree:          { write: false, wired: false, label: 'download the family tree' },
@@ -40,28 +41,22 @@ export type ToolName = keyof typeof TOOLS;
 // wired to the Elder yet. Authored here (not by the LLM) so the hand-off is
 // always truthful about where a thing is actually done.
 export const WHERE: Partial<Record<ToolName, string>> = {
-  set_field:
-    "I can't change a detail like that myself yet. You can do it on the person's profile — open their record and tap Edit, then save the change.",
-  set_relationship:
-    "I can't set relationships myself yet. On the person's profile there's a Relationships panel where you can add a parent, partner or child.",
-  resolve_flag:
-    "I can't clear flags myself yet. The Review Queue is where you approve or clear a flagged item.",
   integrate_link:
-    "I can't accept shared records myself yet. The Family Links area is where records shared from another branch are brought in.",
+    "Accepting a record shared from another branch is done in the Family Links area, so you can see it in full before it's brought in — open that and approve it there.",
+  review_queue:
+    "Everything waiting for you is on the Review page — open it and you can look at each item and approve or set it aside. It's best to see them there rather than have me approve them unseen.",
   rotate_photo:
-    "I can't rotate a scan myself yet. Open the photo and use the crop/rotate editor to straighten it.",
+    "To straighten or rotate a scan, open the photo and use the crop/rotate editor.",
   recapture_page:
-    "I can't re-take a document page myself yet. Open the document and use Re-capture page to replace just that page.",
-  write_bio:
-    "I can't draft a biography myself yet. The ancestor's profile has a Generate biography option.",
+    "To replace one page of a document, open it and use Re-capture page — it swaps just that page and keeps the rest.",
   transcribe_document:
-    "Reading out an old document isn't wired to me yet. You can open it full-size to read it.",
+    "To read an old document, open it full-size for now — reading it back to you isn't something I can do yet.",
   export_tree:
-    "I can't export the tree myself yet. The Archive page has a Download GEDCOM button for the whole family tree.",
+    "To save the whole family tree as a file, go to the Archive page and tap Download GEDCOM.",
   invite_branch:
-    "I can't send invites myself yet. Your branch settings have an Invite option.",
-  explain_relationship:
-    "I can't trace relationships for you yet — that's coming. For now the pedigree and fan charts show how people connect.",
+    "To invite someone to your branch, open the branch and use Invite — you'll enter their email, and the form takes care of the rest.",
+  run_quiz:
+    "The family quiz is on the Quiz page — tap Quiz in the menu to start, and see how well you know the family!",
 };
 
 export interface ElderContext {
